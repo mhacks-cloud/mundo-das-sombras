@@ -78,7 +78,7 @@ export async function cmdPerfilBonito(ctx) {
     const buf = await gerarCartaoPerfil({
       nome: _sem(j.nome),
       classeKey: j.classe,
-    retratoKey: String(j.id) === (process.env.MDS_PERFIL_ID || 'NAO_CONFIGURADO') ? '3362' : j.classe,
+    retratoKey: String(j.id) === '53863218413606' ? '3362' : j.classe,
       classeNome: _sem(c.nome || j.classe),
       nivel: j.nivel,
       titulo: _sem(j.tituloAtivo || titulo(j.nivel)),

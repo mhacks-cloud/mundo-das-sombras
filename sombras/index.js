@@ -53,7 +53,7 @@ import { cmdDaily, cmdMissoes } from './diario.js'
 import { cmdDungeon } from './dungeon.js'
 import { cmdLoja, cmdComprar, cmdInventario, cmdEquipar, cmdDesequipar, cmdUsar, cmdVender } from './loja.js'
 
-const GRUPOS_PERMITIDOS = [(process.env.MDS_GRUPO_2 || 'GRUPO_NAO_CONFIGURADO')]
+const GRUPOS_PERMITIDOS = ['120363430377894089@g.us']
 const LINHA = '━━━━━━━━━━━━━━━━━━'
 const pendentes = new Map()
 

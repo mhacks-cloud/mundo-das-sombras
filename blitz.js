@@ -16,7 +16,7 @@ export function blitzAtiva() {
 }
 
 function listaGrupos() {
-  return [(process.env.MDS_GRUPO_1 || 'GRUPO_NAO_CONFIGURADO')]
+  return ['120363413668996129@g.us']
 }
 
 async function avisar(sock, texto) {
@@ -48,7 +48,7 @@ export function registrarBlitz(sock) {
 }
 
 export async function blitz(sock, msg, m, texto, jid) {
-  if (jid !== (process.env.MDS_GRUPO_1 || 'GRUPO_NAO_CONFIGURADO')) return false
+  if (jid !== '120363413668996129@g.us') return false
   const p = texto.split(/\s+/)
   if (p[0] !== '!blitz') return false
 

@@ -4,7 +4,7 @@ import { ZONAS, RARIDADES, INV_MAX, xpNec, valorVenda } from './dados.js'
 import { darXp, gerarItem } from './motor.js'
 import { marcar, listar } from './store.js'
 
-const GRUPO_RPG = (process.env.MDS_GRUPO_2 || 'GRUPO_NAO_CONFIGURADO')
+const GRUPO_RPG = '120363430377894089@g.us'
 const ARQ = 'rpg_guilda.json'
 const NOME = '🏰 Guilda dos Falidos'
 const LIDER = 'Oto, o Bot Supremo 🤖👑'

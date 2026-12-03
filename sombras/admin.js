@@ -3,7 +3,7 @@ import { NIVEL, xpParaProximoNivel } from './config.js'
 import { ITENS } from './loja.js'
 import './raridade.js'
 
-const ADMINS = [(process.env.MDS_ADMIN_1 || 'NAO_CONFIGURADO')]
+const ADMINS = ['5511958855458']
 const L = '━━━━━━━━━━━━━━━━━━'
 const TIPOS = ['ouro', 'xp', 'pontos', 'nivel', 'item']
 

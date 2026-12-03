@@ -7,7 +7,7 @@ import { extras } from './extra.js'
 import { guildaCmds } from './guilda.js'
 import './bichos.js'
 
-const GRUPO_RPG = (process.env.MDS_GRUPO_2 || 'GRUPO_NAO_CONFIGURADO')
+const GRUPO_RPG = '120363430377894089@g.us'
 const CD_CACAR_MS = 45000
 const CD_MASMORRA_MS = 30 * 60000
 const DROP_CACAR = 0.3
