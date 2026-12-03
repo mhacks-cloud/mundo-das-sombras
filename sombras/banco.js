@@ -1,0 +1,68 @@
+// MUNDO DAS SOMBRAS - BANCO DE DADOS (JSON local)
+// Arquivo salvo em: dados/sombras.json (criado sozinho)
+import { readFile, writeFile, rename, mkdir } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const pasta = join(dirname(fileURLToPath(import.meta.url)), '..', 'dados')
+const arquivo = join(pasta, 'sombras.json')
+
+let dados = { versao: 1, jogadores: {} }
+let carregado = false
+let fila = Promise.resolve()
+
+async function gravarAgora() {
+  const temporario = arquivo + '.tmp'
+  await writeFile(temporario, JSON.stringify(dados, null, 2), 'utf8')
+  await rename(temporario, arquivo)
+}
+
+export async function carregar() {
+  if (carregado) return
+  await mkdir(pasta, { recursive: true })
+  try {
+    const texto = await readFile(arquivo, 'utf8')
+    const lido = JSON.parse(texto)
+    if (!lido || typeof lido.jogadores !== 'object') {
+      throw new Error('formato inválido')
+    }
+    dados = lido
+  } catch (erro) {
+    if (erro.code !== 'ENOENT') {
+      console.log('[sombras] arquivo de dados com problema:', erro.message)
+      try {
+        await rename(arquivo, arquivo + '.corrompido-' + Date.now())
+      } catch {}
+    }
+    await gravarAgora()
+  }
+  carregado = true
+}
+
+export function salvar() {
+  fila = fila
+    .then(gravarAgora)
+    .catch((erro) => console.log('[sombras] erro ao salvar:', erro.message))
+  return fila
+}
+
+export function buscarJogador(id) {
+  return dados.jogadores[id] || null
+}
+
+export function todosJogadores() {
+  return Object.values(dados.jogadores)
+}
+
+export function criarJogador(jogador) {
+  if (dados.jogadores[jogador.id]) return false
+  dados.jogadores[jogador.id] = jogador
+  return true
+}
+
+
+export function removerJogador(id) {
+  if (!dados.jogadores[id]) return false
+  delete dados.jogadores[id]
+  return true
+}
