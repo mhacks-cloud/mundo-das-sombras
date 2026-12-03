@@ -1,3 +1,4 @@
+import { cmdInventarioVisual } from './cartao_inventario.js'
 import { cmdAnunciar, cmdMercado, cmdComprarMercado, cmdCancelarAnuncio, cmdVerAnuncio } from './mercado.js'
 import { cmdAfk } from './afk.js'
 import { cmdTopConvites } from './topconvites.js'
@@ -506,7 +507,7 @@ const COMANDOS = {
   '!loja': cmdLoja,
   '!comprar': cmdComprar,
   '!inventario': cmdInventario,
-  '!inv': cmdInventario,
+  '!inv': cmdInventarioVisual,
   '!equipar': cmdEquipar,
   '!desequipar': cmdDesequipar,
   '!usar': cmdUsar,
@@ -566,7 +567,16 @@ export async function sombras(sock, msg, m, texto, jid) {
         await sock.sendMessage(quem, { text: resposta })
         await sock.sendMessage(jid, { text: '📩 Mandei os comandos no seu PV!' }, { quoted: msg })
       } else {
-        if (resposta && typeof resposta === 'object' && resposta.imagem) {
+        if (resposta && typeof resposta === 'object' && resposta.paginasInventario) {
+          try {
+            for await (const pagina of resposta.paginasInventario) {
+              await sock.sendMessage(jid, { image: pagina.imagem, caption: pagina.legenda || '' }, { quoted: msg })
+            }
+          } catch (e) {
+            console.log('[inventario paginas] erro:', e?.message)
+            await sock.sendMessage(jid, { text: resposta.textoAlternativo || 'Não consegui enviar todas as páginas. Use !inv número.' }, { quoted: msg })
+          }
+        } else if (resposta && typeof resposta === 'object' && resposta.imagem) {
         await sock.sendMessage(jid, { image: resposta.imagem, caption: resposta.legenda || '' }, { quoted: msg })
       } else {
         const foto = cmd === '!perfil' ? await fotoPerfil(id) : null
