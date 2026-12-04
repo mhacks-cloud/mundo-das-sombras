@@ -3,6 +3,7 @@ import { multXp } from './xpbonus.js'
 import { buscarJogador, salvar } from './banco.js'
 import { MONSTROS_EXTRA, sortearLendario } from './monstrosextra.js'
 import { MONSTROS_ALTO } from './monstros_alto.js'
+import { sortearItemClasse } from './itens_classe.js'
 import { rolarDrops } from './dropes.js'
 import { vitoriaHook } from './mundo.js'
 import { bonusSkill } from './skills.js'
@@ -166,7 +167,7 @@ export async function cmdCacar({ id }) {
     j.ouro += mon.ouro
     const antes = j.nivel
     const subiu = subirNiveis(j)
-    dropsTxt = rolarDrops(j, mon.nome) + vitoriaHook(j, mon)
+    dropsTxt = rolarDrops(j, mon.nome) + vitoriaHook(j, mon) + sortearItemClasse(j, mon)
     r += `🏆 *VITÓRIA!*\n✨ +${mon.xp} XP | 💰 +${mon.ouro} ouro\n`
     if (subiu > 0) {
       r += `\n🌟 *LEVEL UP!* Nível ${antes} ➜ *${j.nivel}*\n🎯 +${subiu * NIVEL.pontosPorNivel} pontos (use *!distribuir*)\n`

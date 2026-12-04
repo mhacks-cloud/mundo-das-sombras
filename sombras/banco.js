@@ -1,6 +1,6 @@
 // MUNDO DAS SOMBRAS - BANCO DE DADOS (JSON local)
 // Arquivo salvo em: dados/sombras.json (criado sozinho)
-import { readFile, writeFile, rename, mkdir } from 'node:fs/promises'
+import { readFile, writeFile, rename, mkdir, copyFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -12,9 +12,20 @@ let carregado = false
 let fila = Promise.resolve()
 
 async function gravarAgora() {
+  const n = Object.keys(dados.jogadores || {}).length
+  if (n === 0) {
+    try {
+      const atual = JSON.parse(await readFile(arquivo, 'utf8'))
+      if (Object.keys(atual.jogadores || {}).length > 0) {
+        console.log('[sombras] ⚠️ bloqueei uma gravação vazia para não apagar os personagens')
+        return
+      }
+    } catch {}
+  }
   const temporario = arquivo + '.tmp'
   await writeFile(temporario, JSON.stringify(dados, null, 2), 'utf8')
   await rename(temporario, arquivo)
+  if (n > 0) await copyFile(arquivo, arquivo + '.seguro').catch(() => {})
 }
 
 export async function carregar() {
@@ -34,6 +45,13 @@ export async function carregar() {
         await rename(arquivo, arquivo + '.corrompido-' + Date.now())
       } catch {}
     }
+    try {
+      const s = JSON.parse(await readFile(arquivo + '.seguro', 'utf8'))
+      if (s && s.jogadores && Object.keys(s.jogadores).length) {
+        dados = s
+        console.log('[sombras] ✅ restaurei os personagens da cópia .seguro')
+      }
+    } catch {}
     await gravarAgora()
   }
   carregado = true
