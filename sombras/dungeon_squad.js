@@ -1,3 +1,4 @@
+import { criarMedidor, fecharEstagio, relatorioFinal } from './relatorio_squad.js'
 // !dungeonsquad N  (só o líder, squad completo: 1 tank, 1 healer, 2 dano)
 import { buscarJogador, salvar } from './banco.js'
 import { bonusSkill } from './skills.js'
@@ -73,6 +74,7 @@ function lutarSquad(equipe, base) {
     atk: Math.round(base.atk * ATK_MULT),
   }
   mon.hpMax = mon.hp
+  const medidor = criarMedidor(equipe)
   let rodadas = 0
   while (rodadas < MAX_RODADAS && mon.hp > 0 && equipe.some((m) => m.j.hp > 0)) {
     rodadas++
@@ -85,23 +87,40 @@ function lutarSquad(equipe, base) {
           .filter((x) => x.j.hp > 0 && x.j.hp < x.j.hpMax * 0.85)
           .sort((a, b) => a.j.hp / a.j.hpMax - b.j.hp / b.j.hpMax)[0]
         if (alvo) {
+          const hpAntesCura = alvo.j.hp
           alvo.j.hp = Math.min(alvo.j.hpMax, alvo.j.hp + Math.round(alvo.j.hpMax * CURA_PCT * (m.j.classe === 'bardo' ? 1.25 : 1)))
+          medidor.somar(m, 'cura',
+            alvo.j.hp - hpAntesCura)
           continue
         }
       }
+      const hpAntesAtaque = mon.hp
+      const hpAntesPassiva = m.j.hp
       mon.hp -= golpeAtaqueJ(m.j, m.eu, mon)
+      medidor.somar(m, 'dano',
+        hpAntesAtaque - Math.max(0,mon.hp))
+      medidor.somar(m, 'cura',
+        m.j.hp - hpAntesPassiva)
     }
     if (mon.hp <= 0) break
     for (let h = 0; h < GOLPES_MONSTRO; h++) {
       const alvos = equipe.filter((m) => m.j.hp > 0)
       if (!alvos.length) break
       const alvo = sortear(alvos)
+      const hpAntesDefesa = alvo.j.hp
       let dano = golpeDefesaJ(alvo.j, mon, alvo.eu)
       if (alvo.papel === 'tank') dano = Math.round(dano * REDUCAO_TANK)
       alvo.j.hp = Math.max(0, alvo.j.hp - dano)
+      medidor.somar(alvo, 'recebido',
+        hpAntesDefesa - alvo.j.hp)
     }
   }
-  return { ok: mon.hp <= 0 && equipe.some((m) => m.j.hp > 0), rodadas }
+  return {
+    ok: mon.hp <= 0 && equipe.some((m) => m.j.hp > 0),
+    rodadas, medidor,
+    hpMonstro:Math.max(0,mon.hp),
+    hpMaxMonstro:mon.hpMax
+  }
 }
 
 function sortearDrops(j, d) {
@@ -139,8 +158,8 @@ export async function cmdDungeonSquad({ id, args }) {
     if (fichas.length !== MAX_SQUAD) {
       return `⚠️ O squad precisa ter ${MAX_SQUAD} jogadores (tem ${fichas.length}). Veja com *!squad ver*.`
     }
-    if (c.tank < 1 || c.healer < 1 || c.dano < 2) {
-      return '⚠️ Composição inválida. Precisa de 1 tank, 1 healer e 2 de dano. Veja com *!squad ver*.'
+    if (c.tank + c.healer + c.dano < 4) {
+      return '⚠️ Composição inválida. Precisa de 4 jogadores no squad (qualquer classe). Veja com *!squad ver*.'
     }
   }
 
@@ -166,6 +185,7 @@ export async function cmdDungeonSquad({ id, args }) {
   for (const f of fichas) f.ultimaDungeon = Date.now()
 
   let rel = `${d.emoji} *${d.nome.toUpperCase()} (SQUAD)*\n${LINHA}\n`
+  const etapasRelatorio = []
   let venceu = true
   const alvos = [...d.salas.map((s) => ({ ...s, chefe: false })), { ...d.chefe, chefe: true }]
   for (let i = 0; i < alvos.length; i++) {
@@ -173,6 +193,7 @@ export async function cmdDungeonSquad({ id, args }) {
     const r = lutarSquad(equipe, mon)
     const titulo = mon.chefe ? '👑 *CHEFE:*' : `🚪 Sala ${i + 1}:`
     rel += `${titulo} ${mon.emoji} ${mon.nome} ${r.ok ? '✅' : '❌'} (${r.rodadas} rodadas)\n`
+    etapasRelatorio.push(fecharEstagio(r,mon.nome,mon.chefe))
     if (!r.ok) {
       venceu = false
       break
@@ -212,5 +233,12 @@ export async function cmdDungeonSquad({ id, args }) {
   }
   rel += `${LINHA}\n⏳ Próxima dungeon em ${tempo(ESPERA_MS)}`
   await salvar()
+  if (equipe.length > 1) {
+    try {
+      rel += "\n" + relatorioFinal(etapasRelatorio)
+    } catch(e) {
+      console.log('[relatorio] erro:',e.message)
+    }
+  }
   return rel
 }

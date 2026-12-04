@@ -92,6 +92,12 @@ function tirar(j, chave, qtd) {
 }
 
 function textoItem(chave) {
+  const base = textoItemBase(chave)
+  const it = ITENS[chave]
+  return it && it.int ? (base || '') + ' +' + it.int + ' INT' : base
+}
+
+function textoItemBase(chave) {
   const it = ITENS[chave]
   let det = ''
   if (it.tipo === 'arma') det = `+${it.bonus} Ataque`

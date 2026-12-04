@@ -8,6 +8,8 @@ import { DIF } from './dificuldade.js'
 import { NOME_JOGO, NIVEL, xpParaProximoNivel } from './config.js'
 import { ITENS } from './loja.js'
 import { DUNGEONS_EXTRA } from './monstrosextra.js'
+import { DUNGEONS_NOVAS } from './dungeons_novas.js'
+import { comModificador } from './modificadores.js'
 import { sortearRaridade } from './raridade.js'
 
 const LINHA = '━━━━━━━━━━━━━━━━━━'
@@ -18,6 +20,7 @@ const m = (nome, emoji, hp, atk, def, agi) => ({ nome, emoji, hp, atk, def, agi 
 
 export const DUNGEONS = {
   ...DUNGEONS_EXTRA,
+  ...DUNGEONS_NOVAS,
   1: {
     nome: 'Caverna dos Ecos', emoji: '🕳️', nivel: 1,
     salas: [m('Morcego Sombrio', '🦇', 35, 10, 3, 12), m('Slime Venenoso', '🟣', 50, 12, 4, 5), m('Goblin Sombrio', '👺', 65, 15, 6, 9)],
@@ -128,7 +131,7 @@ async function cmdDungeonSolo({ id, args }) {
   if (args.length === 0) return listaDungeons(j)
   const n = args[0]
   if (!Object.hasOwn(DUNGEONS, n)) return '⚠️ Dungeon inválida. Veja a lista com *!dungeon*'
-  const d = DUNGEONS[n]
+  const d = comModificador(DUNGEONS[n])
 
   if (j.nivel < d.nivel) return `🔒 Você precisa do nível *${d.nivel}* para entrar em *${d.nome}*.`
   const falta = (j.ultimaDungeon || 0) + ESPERA_MS - Date.now()

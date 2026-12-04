@@ -110,13 +110,24 @@ export function armaMagica(chave) {
 const ehMago = (j) => j.classe === 'mago' || j.classe === 'necromante'
 
 // Ajusta o ataque pelo tipo de arma e pela INT
+function intEquipada(j) {
+  try {
+    let s = 0
+    for (const k of Object.values(j.equip || {})) {
+      const it = ITENS[k]
+      if (it && it.int) s += it.int
+    }
+    return s
+  } catch (e) { return 0 }
+}
+
 function ajustarPorArma(j, atk) {
   try {
     const chave = j.equip && j.equip.arma
     const it = chave ? ITENS[chave] : null
     const b = it && it.tipo === 'arma' ? it.bonus || 0 : 0
     if (ehMago(j)) {
-      atk += j.inteligencia || 0
+      atk += (j.inteligencia || 0) + intEquipada(j)
       if (b) atk += armaMagica(chave) ? Math.round(b * 0.25) : -Math.round(b * 0.6)
     } else if (b) {
       atk += Math.round(b * (fatorArma(j, chave) - 1))

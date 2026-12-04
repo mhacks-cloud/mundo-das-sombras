@@ -1,5 +1,6 @@
 import { buscarJogador, salvar } from './banco.js'
-import { PETS, cmdPet } from './pets.js'
+import { PETS, cmdPet, valorPet } from './pets.js'
+import { chocarOvo, PRECO_SO_OVO } from './pets_ovos.js'
 
 const L = '---------------'
 
@@ -15,8 +16,28 @@ Object.assign(PETS, {
   dragao:    { nome: 'Dragão',    emoji: '🐉', campo: 'todos', rotulo: '✨ Tudo',        por: 2, preco: 5000, nivel: 20 }
 })
 
+function listaTroca(j) {
+  const guardados = j.petsGuardados || {}
+  return Object.entries(PETS).filter(([k, p]) => p.preco < PRECO_SO_OVO || (j.pet && j.pet.tipo === k) || guardados[k]).map(([k, p]) => {
+    const ativo = j.pet && j.pet.tipo === k
+    const nv = ativo ? j.pet.nivel : guardados[k]
+    let info
+    if (nv) info = (ativo ? '✅ ativo' : '📦 guardado') + ' | Nv ' + nv + ' = ' + p.rotulo + ' +' + valorPet(p.por, nv)
+    else info = p.rotulo + ' +' + p.por + '/nível | 💰 ' + p.preco + ' | 🔒 Nv ' + p.nivel
+    return p.emoji + ' *' + p.nome + '* (id: ' + k + ')\n   ' + info
+  }).join('\n\n')
+}
+
 export async function cmdPet2(ctx) {
   const sub = ((ctx.args || [])[0] || '').toLowerCase()
+  if (sub === 'chocar') return await chocarOvo(buscarJogador(ctx.id), ctx.args, PETS, salvar)
+  if (sub === 'adotar' || sub === 'trocar') {
+    const alvo = (ctx.args[1] || '').toLowerCase()
+    if (PETS[alvo] && PETS[alvo].preco >= PRECO_SO_OVO) {
+      const jj = buscarJogador(ctx.id)
+      if (jj && !(jj.pet && jj.pet.tipo === alvo) && !(jj.petsGuardados && jj.petsGuardados[alvo])) return '🥚 Esse pet não pode ser comprado. Ele só vem de ovos (*!pet chocar*).'
+    }
+  }
   if (sub !== 'trocar' && sub !== 'meus') return cmdPet(ctx)
 
   const j = buscarJogador(ctx.id)
@@ -34,7 +55,7 @@ export async function cmdPet2(ctx) {
   }
 
   const k = (ctx.args[1] || '').toLowerCase()
-  if (!Object.hasOwn(PETS, k)) return `⚠️ Use: *!pet trocar id*\nIds: ${Object.keys(PETS).join(', ')}`
+  if (!Object.hasOwn(PETS, k)) return `⚠️ Use: *!pet trocar id*\n${listaTroca(j)}`
   if (j.pet && j.pet.tipo === k) return '✅ Esse já é o seu pet ativo.'
   const p = PETS[k]
   const guardado = j.petsGuardados[k]

@@ -3,6 +3,7 @@ import { multXp } from './xpbonus.js'
 import { buscarJogador, salvar } from './banco.js'
 import { MONSTROS_EXTRA, sortearLendario } from './monstrosextra.js'
 import { MONSTROS_ALTO } from './monstros_alto.js'
+import { MONSTROS_ALTO2 } from './monstros_alto2.js'
 import { sortearItemClasse } from './itens_classe.js'
 import { rolarDrops } from './dropes.js'
 import { vitoriaHook } from './mundo.js'
@@ -86,8 +87,16 @@ function sortearMonstro(nivel, j) {
   if (el) return el
   const leg = sortearLendario(nivel)
   if (leg) return leg
-  const lista = [...MONSTROS, ...MONSTROS_NOVOS, ...MONSTROS_EXTRA, ...MONSTROS_ALTO].filter((m) => m.minNivel <= nivel).sort((a, b) => a.minNivel - b.minNivel).slice(-9)
-  const base = lista[rnd(0, lista.length - 1)]
+  const lista = [...MONSTROS, ...MONSTROS_NOVOS, ...MONSTROS_EXTRA, ...MONSTROS_ALTO, ...MONSTROS_ALTO2].filter((m) => m.minNivel <= nivel).sort((a, b) => a.minNivel - b.minNivel).slice(-9)
+  // prefere monstros perto do seu nível; os mais fortes saem com mais frequência
+  const perto = lista.filter((m) => m.minNivel >= nivel * 0.6)
+  const pool = perto.length ? perto : lista.slice(-3)
+  let sorteio = Math.random() * ((pool.length * (pool.length + 1)) / 2)
+  let base = pool[pool.length - 1]
+  for (let i = 0; i < pool.length; i++) {
+    sorteio -= i + 1
+    if (sorteio < 0) { base = pool[i]; break }
+  }
   const f = 1 + Math.max(0, nivel - base.minNivel) * 0.08
   const hp = Math.round(base.hp * f)
   return {
@@ -98,6 +107,7 @@ function sortearMonstro(nivel, j) {
     agi: Math.round(base.agi * f),
     xp: Math.round(base.xp * f),
     ouro: Math.round(base.ouro * f),
+    minNivel: base.minNivel,
   }
 }
 

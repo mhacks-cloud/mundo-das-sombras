@@ -1,3 +1,4 @@
+import { criarMedidor, fecharEstagio, relatorioFinal } from './relatorio_squad.js'
 // MASMORRA MISTERIOSA: gerada sozinha, monstros escalam pelo nível de quem entra
 // !masmorra | !masmorra entrar | !masmorraagora [rank] (admin)
 // Teste: MASMORRA_TESTE=1 node index.js (sem espera entre tentativas)
@@ -216,6 +217,7 @@ function alvoSorteado(vivos, sozinho) {
 function lutarEquipe(equipe, mon, maxRod = MAX_RODADAS) {
   mon.hpMax = mon.hp
   const golpes = equipe.length >= 3 ? 2 : 1
+  const medidor = criarMedidor(equipe)
   let rodadas = 0
   while (rodadas < maxRod && mon.hp > 0 && equipe.some((m) => m.j.hp > 0)) {
     rodadas++
@@ -228,24 +230,41 @@ function lutarEquipe(equipe, mon, maxRod = MAX_RODADAS) {
           .filter((x) => x.j.hp > 0 && x.j.hp < x.j.hpMax * 0.85)
           .sort((a, b) => a.j.hp / a.j.hpMax - b.j.hp / b.j.hpMax)[0]
         if (alvo) {
+          const hpAntesCura = alvo.j.hp
           const bonus = m.j.classe === 'bardo' ? 1.25 : 1
           alvo.j.hp = Math.min(alvo.j.hpMax, alvo.j.hp + Math.round(alvo.j.hpMax * CURA_PCT * bonus))
+          medidor.somar(m, 'cura',
+            alvo.j.hp - hpAntesCura)
           continue
         }
       }
+      const hpAntesAtaque = mon.hp
+      const hpAntesPassiva = m.j.hp
       mon.hp -= golpeAtaqueJ(m.j, m.eu, mon)
+      medidor.somar(m, 'dano',
+        hpAntesAtaque - Math.max(0,mon.hp))
+      medidor.somar(m, 'cura',
+        m.j.hp - hpAntesPassiva)
     }
     if (mon.hp <= 0) break
     for (let h = 0; h < golpes; h++) {
       const vivos2 = equipe.filter((m) => m.j.hp > 0)
       if (!vivos2.length) break
       const alvo = alvoSorteado(vivos2, equipe.length === 1)
+      const hpAntesDefesa = alvo.j.hp
       let dano = golpeDefesaJ(alvo.j, mon, alvo.eu)
       if (alvo.papel === 'tank' && equipe.length > 1) dano = Math.round(dano * REDUCAO_TANK)
       alvo.j.hp = Math.max(0, alvo.j.hp - dano)
+      medidor.somar(alvo, 'recebido',
+        hpAntesDefesa - alvo.j.hp)
     }
   }
-  return { ok: mon.hp <= 0 && equipe.some((m) => m.j.hp > 0), rodadas }
+  return {
+    ok: mon.hp <= 0 && equipe.some((m) => m.j.hp > 0),
+    rodadas, medidor,
+    hpMonstro:Math.max(0,mon.hp),
+    hpMaxMonstro:mon.hpMax
+  }
 }
 
 function criarMonstro(nome, emoji, L, f, hpf, n, k) {
@@ -334,13 +353,20 @@ async function explorar(j, d, m) {
   for (const a of alvos) { a.hp = Math.round(a.hp * ef.hp); a.atk = Math.round(a.atk * ef.atk); a.def = Math.round(a.def * ef.def) }
 
   let rel = `🌀 *${m.nome.toUpperCase()}*\n${r.emoji} ${r.nome} | monstros nível ~${L}\n${LINHA}\n`
+  const etapasRelatorio = []
   let venceu = true
   for (let i = 0; i < alvos.length; i++) {
     const mon = alvos[i]
     const res = lutarEquipe(equipe, mon, ef.maxRod)
     const titulo = mon.chefe ? '👑 *CHEFE:*' : `🚪 Sala ${i + 1}:`
+    const hpAntesVeneno = equipe.map(e=>e.j.hp)
     if (ef.veneno > 0 && res.ok) { for (const e of equipe) { if (e.j.hp > 0) e.j.hp = Math.max(1, e.j.hp - Math.round(e.j.hpMax * ef.veneno)) } }
+    equipe.forEach((e,k)=>{
+      res.medidor.somar(e,'recebido',
+        hpAntesVeneno[k]-e.j.hp)
+    })
     rel += `${titulo} ${mon.emoji} ${mon.nome} ${res.ok ? '✅' : '❌'} (${res.rodadas} rodadas)\n`
+    etapasRelatorio.push(fecharEstagio(res,mon.nome,mon.chefe))
     if (!res.ok) {
       venceu = false
       break
@@ -388,6 +414,13 @@ async function explorar(j, d, m) {
   }
   rel += `\n${LINHA}\n⏳ Nova tentativa em ${tempo(ESPERA_MS)}`
   await salvar()
+  if (equipe.length > 1) {
+    try {
+      rel += "\n" + relatorioFinal(etapasRelatorio)
+    } catch(e) {
+      console.log('[relatorio] erro:',e.message)
+    }
+  }
   return rel
 }
 

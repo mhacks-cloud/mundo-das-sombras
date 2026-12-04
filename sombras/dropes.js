@@ -6,7 +6,11 @@ import { DROPS_EXTRA } from './monstrosextra.js'
 import { registrarDropsEquip } from './drops_equip.js'
 import { registrarDrops2 } from './drops_extra2.js'
 import { registrarDrops3 } from './drops_extra3.js'
+import { registrarOvos } from './pets_ovos.js'
+import { registrarArmasRaras } from './armas_raras.js'
 import { registrarMonstrosAlto } from './monstros_alto.js'
+import { registrarDropsAlto } from './drops_alto.js'
+import { registrarMonstrosAlto2 } from './monstros_alto2.js'
 import { registrarSetsDungeon } from './sets_dungeon.js'
 import { registrarSetsSquad } from './sets_squad.js'
 
@@ -68,14 +72,22 @@ export function rolarDrops(j, chave) {
   j.inventario ??= {}
   j.equip ??= { arma: null, armadura: null }
   const ganhos = []
+  j.pityDrop ??= 0
+  const mult = Math.min(6, 1 + j.pityDrop * 0.1)
+  let dropouEquip = false
   for (const [k, qtd, chance] of TABELA[chave] || []) {
     const it = ITENS[k]
-    if (!it || Math.random() >= chance) continue
+    if (!it) continue
+    const ehEquip = it.tipo !== 'consumivel' && it.tipo !== 'material'
+    if (Math.random() >= (ehEquip ? Math.min(1, chance * mult) : chance)) continue
     const cons = it.tipo === 'consumivel' || it.tipo === 'material'
     if (!cons && ((j.inventario[k] || 0) > 0 || Object.values(j.equip).includes(k))) continue
     j.inventario[k] = (j.inventario[k] || 0) + (cons ? qtd : 1)
+    if (!cons) dropouEquip = true
     ganhos.push(`${it.emoji} ${it.nome}${cons && qtd > 1 ? ` x${qtd}` : ''}`)
   }
+  if (dropouEquip) j.pityDrop = 0
+  else j.pityDrop = Math.min(60, j.pityDrop + 1)
   return ganhos.length ? `🎁 *Drop:* ${ganhos.join(', ')}\n` : ''
 }
 
@@ -98,6 +110,10 @@ export async function cmdDrops({ id, args }) {
 registrarDropsEquip(ITENS, TABELA)
 registrarDrops2(ITENS, TABELA)
 registrarDrops3(ITENS, TABELA)
+registrarOvos(ITENS, TABELA)
+registrarArmasRaras(ITENS, TABELA)
 registrarMonstrosAlto(TABELA)
+registrarDropsAlto(ITENS, TABELA)
+registrarMonstrosAlto2(TABELA, ITENS)
 registrarSetsDungeon(ITENS, TABELA)
 registrarSetsSquad(ITENS)
