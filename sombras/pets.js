@@ -34,7 +34,7 @@ function semPersonagem() {
 }
 
 function lista() {
-  return Object.entries(PETS).filter(([k, p]) => p.preco < 120000).map(([k, p]) =>
+  return Object.entries(PETS).map(([k, p]) =>
     `${p.emoji} *${p.nome}* (id: ${k})\n   ${p.rotulo} +${p.por} por nível | 💰 ${p.preco} | ⭐ Nv ${p.nivel}+`
   ).join('\n\n')
 }

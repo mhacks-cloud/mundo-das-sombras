@@ -25,10 +25,11 @@ const INTERVALO_MS = 6 * 60 * 60 * 1000 // nova masmorra a cada 6h
 const DURACAO_MS = 3 * 60 * 60 * 1000 // fica aberta por 3h
 const ESPERA_MS = 30 * 60 * 1000 // espera de cada jogador após tentar
 const MAX_RODADAS = 30
+const FORCA = 0.75 // 1 = normal | 0.7 = mais facil | 1.5 = mais dificil
 const NIVEL_MAX = 900
-const HP_L = 16 // vida do monstro por nível
-const ATK_L = 4.2 // ataque por nível
-const DEF_L = 2.6 // defesa por nível
+const HP_L = 16 * FORCA // vida do monstro por nível
+const ATK_L = 4.2 * FORCA // ataque por nível
+const DEF_L = 2.6 * FORCA // defesa por nível
 const AGI_L = 0.8 // agilidade por nível
 const HP_MEMBRO = 0.5 // +50% de vida do monstro por membro extra do squad
 const FATOR_SALA = [0.8, 1.0, 1.2, 1.4]

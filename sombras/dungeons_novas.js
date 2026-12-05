@@ -1,5 +1,5 @@
 // DUNGEONS NOVAS (6, 7 e 8). Mude FORCA para deixar tudo mais facil ou mais dificil.
-const FORCA = 1
+const FORCA = 0.8
 
 const m = (nome, emoji, hp, atk, def, agi) => ({
   nome, emoji,

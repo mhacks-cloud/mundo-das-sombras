@@ -28,42 +28,16 @@ export function registrarOvos(ITENS, TABELA) {
     if (!ITENS[o.item]) {
       ITENS[o.item] = { nome: o.nome, emoji: '🥚', tipo: 'material', bonus: 0, preco: 0, nivel: 1, exclusivo: true }
     }
-    for (const [mon, chance] of Object.entries(DROPS_OVOS[o.item])) {
-      TABELA[mon] ??= []
-      if (!TABELA[mon].some((d) => d[0] === o.item)) TABELA[mon].push([o.item, 1, chance])
+    // Preserve os itens legados, mas retire seus drops.
+    for (const lista of Object.values(TABELA)) {
+      if (!Array.isArray(lista)) continue
+      for (let i = lista.length - 1; i >= 0; i--) {
+        if (Array.isArray(lista[i]) && lista[i][0] === o.item) lista.splice(i, 1)
+      }
     }
   }
 }
 
 export async function chocarOvo(j, args, PETS, salvar) {
-  if (!j) return '⚠️ Você ainda não tem personagem.'
-  j.inventario ??= {}
-  j.petsGuardados ??= {}
-  const tipo = String((args || [])[1] || '').toLowerCase().replace('é', 'e')
-  const o = OVOS[tipo]
-  if (!o) {
-    return '🥚 *OVOS DE PET*\n━━━━━━━━━━━━━━\n' +
-      'Ovo Raro: ' + (j.inventario.ovo_pet_raro || 0) + '\n' +
-      'Ovo Épico: ' + (j.inventario.ovo_pet_epico || 0) + '\n━━━━━━━━━━━━━━\n' +
-      'Chocar: *!pet chocar raro* ou *!pet chocar epico*'
-  }
-  if ((j.inventario[o.item] || 0) < 1) return '⚠️ Você não tem ' + o.nome + '.'
-  const possiveis = Object.entries(PETS)
-    .filter(([k, p]) => p.preco >= o.min && p.preco <= o.max && !(j.pet && j.pet.tipo === k) && !j.petsGuardados[k])
-    .map(([k]) => k)
-  if (!possiveis.length) return '⚠️ Você já tem todos os pets desse ovo. O ovo não foi gasto.'
-  const k = possiveis[Math.floor(Math.random() * possiveis.length)]
-  const p = PETS[k]
-  j.inventario[o.item] -= 1
-  if (j.inventario[o.item] <= 0) delete j.inventario[o.item]
-  let msg
-  if (j.pet) {
-    j.petsGuardados[k] = 1
-    msg = 'foi guardado. Use *!pet trocar ' + k + '* para ativar.'
-  } else {
-    j.pet = { tipo: k, nivel: 1 }
-    msg = 'agora te acompanha!'
-  }
-  await salvar()
-  return '🥚 *O OVO CHOCOU!*\n━━━━━━━━━━━━━━\n' + p.emoji + ' *' + p.nome + '* ' + msg + '\n' + p.rotulo + ': +' + p.por + ' por nível'
+  return 'Sistema de ovos desativado. Veja os pets com !pet trocar.'
 }

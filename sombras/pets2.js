@@ -1,6 +1,7 @@
 import { buscarJogador, salvar } from './banco.js'
 import { PETS, cmdPet, valorPet } from './pets.js'
-import { chocarOvo, PRECO_SO_OVO } from './pets_ovos.js'
+import './pets3.js'
+import { renderCartaoPet, legendaPet } from './cartao_pet.js'
 
 const L = '---------------'
 
@@ -18,7 +19,7 @@ Object.assign(PETS, {
 
 function listaTroca(j) {
   const guardados = j.petsGuardados || {}
-  return Object.entries(PETS).filter(([k, p]) => p.preco < PRECO_SO_OVO || (j.pet && j.pet.tipo === k) || guardados[k]).map(([k, p]) => {
+  return Object.entries(PETS).map(([k, p]) => {
     const ativo = j.pet && j.pet.tipo === k
     const nv = ativo ? j.pet.nivel : guardados[k]
     let info
@@ -30,13 +31,17 @@ function listaTroca(j) {
 
 export async function cmdPet2(ctx) {
   const sub = ((ctx.args || [])[0] || '').toLowerCase()
-  if (sub === 'chocar') return await chocarOvo(buscarJogador(ctx.id), ctx.args, PETS, salvar)
-  if (sub === 'adotar' || sub === 'trocar') {
-    const alvo = (ctx.args[1] || '').toLowerCase()
-    if (PETS[alvo] && PETS[alvo].preco >= PRECO_SO_OVO) {
-      const jj = buscarJogador(ctx.id)
-      if (jj && !(jj.pet && jj.pet.tipo === alvo) && !(jj.petsGuardados && jj.petsGuardados[alvo])) return '🥚 Esse pet não pode ser comprado. Ele só vem de ovos (*!pet chocar*).'
+  if (sub === 'chocar') return 'Sistema de ovos desativado. Veja os pets com !pet trocar.'
+  if (!sub) {
+    const original = await cmdPet(ctx)
+    const j = buscarJogador(ctx.id)
+    if (j && j.pet && PETS[j.pet.tipo]) {
+      try {
+        const imagem = await renderCartaoPet(j)
+        if (imagem) return { imagem, legenda: legendaPet(j, original) }
+      } catch (e) { console.log('[pet visual] fallback:', e.message) }
     }
+    return original
   }
   if (sub !== 'trocar' && sub !== 'meus') return cmdPet(ctx)
 

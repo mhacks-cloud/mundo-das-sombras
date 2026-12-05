@@ -97,7 +97,8 @@ function sortearMonstro(nivel, j) {
     sorteio -= i + 1
     if (sorteio < 0) { base = pool[i]; break }
   }
-  const f = 1 + Math.max(0, nivel - base.minNivel) * 0.08
+  const fr = 1 + Math.max(0, nivel - base.minNivel) * 0.08 // recompensas (xp e ouro)
+  const f = 1 + Math.max(0, nivel - base.minNivel) * 0.05 // forca do monstro (era 0.08)
   const hp = Math.round(base.hp * f)
   return {
     nome: base.nome, emoji: base.emoji,
@@ -105,8 +106,8 @@ function sortearMonstro(nivel, j) {
     atk: Math.round(base.atk * f),
     def: Math.round(base.def * f),
     agi: Math.round(base.agi * f),
-    xp: Math.round(base.xp * f),
-    ouro: Math.round(base.ouro * f),
+    xp: Math.round(base.xp * fr),
+    ouro: Math.round(base.ouro * fr),
     minNivel: base.minNivel,
   }
 }

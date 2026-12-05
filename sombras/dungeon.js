@@ -8,6 +8,7 @@ import { DIF } from './dificuldade.js'
 import { NOME_JOGO, NIVEL, xpParaProximoNivel } from './config.js'
 import { ITENS } from './loja.js'
 import { DUNGEONS_EXTRA } from './monstrosextra.js'
+import { registrarTentativa, resumoTentativas } from './estatisticas.js'
 import { DUNGEONS_NOVAS } from './dungeons_novas.js'
 import { comModificador } from './modificadores.js'
 import { sortearRaridade } from './raridade.js'
@@ -142,18 +143,20 @@ async function cmdDungeonSolo({ id, args }) {
   const hpInicial = j.hp
   let rel = `${d.emoji} *${d.nome.toUpperCase()}*\n${LINHA}\n`
   let venceu = true
+  let salaCaiu = 0
 
   for (let i = 0; i < d.salas.length; i++) {
     const antes = j.hp
     const ok = lutar(j, d.salas[i])
     rel += `🚪 Sala ${i + 1}: ${d.salas[i].emoji} ${d.salas[i].nome} ${ok ? '✅' : '❌'} (-${antes - j.hp} vida)\n`
-    if (!ok) { venceu = false; break }
+    if (!ok) { venceu = false; salaCaiu = i + 1; break }
   }
   if (venceu) {
     const antes = j.hp
     const ok = lutar(j, d.chefe)
     rel += `\n👑 *CHEFE:* ${d.chefe.emoji} ${d.chefe.nome} ${ok ? '✅' : '❌'} (-${antes - j.hp} vida)\n`
     venceu = ok
+    if (!ok) salaCaiu = d.salas.length + 1
   }
   rel += `${LINHA}\n`
 
@@ -185,6 +188,10 @@ async function cmdDungeonSolo({ id, args }) {
     rel += `💀 *VOCÊ CAIU!* Foi resgatado e perdeu ${perda} ouro.\n❤️ Acordou com ${j.hp}/${j.hpMax} de vida.\n`
   }
   rel += `❤️ Vida: ${j.hp}/${j.hpMax} (entrou com ${hpInicial})\n${LINHA}\n⏳ Próxima dungeon em ${tempo(ESPERA_MS)}`
+  try {
+    registrarTentativa('dungeon_' + n, venceu, salaCaiu, d.salas.length)
+    rel += '\n' + resumoTentativas('dungeon_' + n)
+  } catch (e) { console.log('[estatisticas] erro:', e.message) }
   await salvar()
   return rel
 }
