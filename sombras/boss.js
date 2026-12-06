@@ -1,3 +1,6 @@
+// CHEFES GLOBAIS - atualização: níveis de ameaça, Kraken Abissal, bônus de recompensa e ranking de dano melhorado
+// Comandos: !boss | !atacar
+import { aplicarPassivaAtributos } from './passivas.js'
 import fs from 'fs'
 import { multXp } from './xpbonus.js'
 import { readFile, writeFile, rename, mkdir } from 'node:fs/promises'
@@ -14,12 +17,22 @@ const arquivo = join(pasta, 'boss.json')
 const ESPERA = 5 * 60 * 1000
 const DURACAO = 24 * 60 * 60 * 1000
 
+// ===== CHEFES GLOBAIS (rotação diária) =====
+// tier = nível de ameaça | recompensa = multiplicador de XP e ouro ao derrubar
 const BOSSES = [
-  { nome: 'Dragão de Cinzas', emoji: '🐉', hp: 3000, atk: 40, def: 15 },
-  { nome: 'Hidra Sombria', emoji: '🐍', hp: 5000, atk: 55, def: 20 },
-  { nome: 'Titã de Obsidiana', emoji: '🗿', hp: 8000, atk: 70, def: 30 },
-  { nome: 'Rei Lich', emoji: '💀', hp: 12000, atk: 90, def: 35 },
+  { nome: 'Dragão de Cinzas', emoji: '🐉', hp: 3000, atk: 40, def: 15, tier: 'Comum', recompensa: 1 },
+  { nome: 'Hidra Sombria', emoji: '🐍', hp: 5000, atk: 55, def: 20, tier: 'Incomum', recompensa: 1.1 },
+  { nome: 'Titã de Obsidiana', emoji: '🗿', hp: 8000, atk: 70, def: 30, tier: 'Raro', recompensa: 1.2 },
+  { nome: 'Rei Lich', emoji: '💀', hp: 12000, atk: 90, def: 35, tier: 'Épico', recompensa: 1.35 },
+  { nome: 'Kraken Abissal', emoji: '🐙', hp: 14000, atk: 100, def: 38, tier: 'Lendário', recompensa: 1.5 },
 ]
+
+const TIER_EMOJI = { 'Comum': '⚪', 'Incomum': '🟢', 'Raro': '🔵', 'Épico': '🟣', 'Lendário': '🟠', 'Mítico': '🔴' }
+const MEDALHAS = ['🥇', '🥈', '🥉']
+const fmt = (n) => Number(n || 0).toLocaleString('pt-BR')
+const pct1 = (a, m) => (m > 0 ? ((a / m) * 100).toFixed(1).replace('.', ',') : '0,0')
+const pct = (a, m, f = Math.round) => (m > 0 ? f((a / m) * 100) : 0)
+const tierDe = (b) => b.tier || (b.berkas ? 'Mítico' : 'Comum')
 
 let estado = null
 let fila = Promise.resolve()
@@ -92,13 +105,19 @@ function subirNiveis(j) {
   return s
 }
 
-function topDano(b) {
-  const top = Object.entries(b.dano).sort((x, y) => y[1] - x[1]).slice(0, 5)
-  if (!top.length) return '_Ninguém atacou ainda._'
-  return top.map(([pid, d], i) => {
+function topDano(b, meuId) {
+  const todos = Object.entries(b.dano).sort((x, y) => y[1] - x[1])
+  if (!todos.length) return '_Ninguém atacou ainda. Seja o primeiro!_'
+  const linha = (pid, d, i) => {
     const p = buscarJogador(pid)
-    return `${i + 1}º ${p ? p.nome : '?'} - 💥 ${d}`
-  }).join('\n')
+    const nome = p ? p.nome : '?'
+    const marca = pid === meuId ? ' ◀ você' : ''
+    return `${MEDALHAS[i] || `*${i + 1}º*`} ${nome}${marca}\n     💥 ${fmt(d)} (${pct1(d, b.hpMax)}%)`
+  }
+  const linhas = todos.slice(0, 5).map(([pid, d], i) => linha(pid, d, i))
+  const pos = todos.findIndex(([pid]) => pid === meuId)
+  if (pos >= 5) linhas.push('⋯\n' + linha(todos[pos][0], todos[pos][1], pos))
+  return linhas.join('\n')
 }
 
 export async function cmdBoss({ id }) {
@@ -106,12 +125,17 @@ export async function cmdBoss({ id }) {
   if (!j) return semPersonagem()
   const b = await garantir()
   const falta = (j.ultimoBoss || 0) + ESPERA - Date.now()
+  const tier = tierDe(b)
+  const mult = b.recompensa || 1
+  const participantes = Object.keys(b.dano).length
   return (
     `${b.emoji} *CHEFE GLOBAL: ${b.nome.toUpperCase()}*\n${L}\n` +
-    `❤️ ${b.hp}/${b.hpMax}\n[${barra(b.hp, b.hpMax)}]\n` +
+    `${TIER_EMOJI[tier] || '⚪'} Ameaça: *${tier}*${mult > 1 ? `  🎁 Bônus ×${mult}` : ''}\n` +
+    `❤️ ${fmt(b.hp)}/${fmt(b.hpMax)} (${pct(b.hp, b.hpMax, Math.ceil)}%)\n[${barra(b.hp, b.hpMax)}]\n` +
     `⚔️ Ataque ${b.atk} | 🛡️ Defesa ${b.def}\n` +
-    `⏳ Some em ${tempo(b.expira - Date.now())}\n${L}\n` +
-    `🏆 *MAIORES DANOS*\n${topDano(b)}\n${L}\n` +
+    `⏳ Some em ${tempo(b.expira - Date.now())}\n` +
+    `👥 Combatentes: ${participantes}\n${L}\n` +
+    `🏆 *MAIORES DANOS*\n${topDano(b, id)}\n${L}\n` +
     `Atacar: *!atacar* (a cada 5 min)\n` +
     (falta > 0 ? `⏳ Seu próximo ataque em ${tempo(falta)}` : '✅ Você pode atacar agora!') +
     `\n🎁 Quem participar ganha XP e ouro quando ele cair.`
@@ -126,7 +150,19 @@ export async function cmdAtacar({ id }) {
   if (falta > 0) return `⏳ Você está cansado! Espere *${tempo(falta)}* para atacar de novo.`
   if (j.hp < j.hpMax * 0.2) return `🩸 Vida muito baixa (${j.hp}/${j.hpMax}). Use *!descansar* ou *!usar pocao_vida*.`
 
+
   let atk = j.ataque, def = j.defesa
+
+  if (j.classe === 'necromante') {
+    const a = aplicarPassivaAtributos(j, {
+      atk,
+      def,
+      agi: j.agilidade
+    })
+    atk = a.atk
+    def = a.def
+  }
+
   const sb = bonusSetBerkas(j)
   atk += sb.atk
   def += sb.def
@@ -147,7 +183,8 @@ export async function cmdAtacar({ id }) {
     `${b.emoji} *ATAQUE AO ${b.nome.toUpperCase()}!*\n${L}\n` +
     `💥 Você causou *${dano}* de dano${crit ? ' 🎯 CRÍTICO!' : ''}\n` +
     `🩸 O chefe te acertou: -${rec} vida (${j.hp}/${j.hpMax})\n` +
-    `❤️ Chefe: ${b.hp}/${b.hpMax}\n[${barra(b.hp, b.hpMax)}]\n`
+    `❤️ Chefe: ${fmt(b.hp)}/${fmt(b.hpMax)} (${pct(b.hp, b.hpMax, Math.ceil)}%)\n[${barra(b.hp, b.hpMax)}]\n` +
+    `📈 Sua contribuição: ${fmt(b.dano[id])} (${pct1(b.dano[id], b.hpMax)}%)\n`
 
   if (b.hp <= 0) {
     const linhas = []
@@ -164,8 +201,8 @@ export async function cmdAtacar({ id }) {
         console.log('[berkas] drop:', p.nome, got)
       }
     }
-    let xp = 150 + p.nivel * 15 + Math.round(share * 1500)
-      let ouro = 200 + Math.round(share * 2000)
+    let xp = Math.round((150 + p.nivel * 15 + Math.round(share * 1500)) * (b.recompensa || 1))
+      let ouro = Math.round((200 + Math.round(share * 2000)) * (b.recompensa || 1))
       if (pid === id) {
         ouro += 300
         p.inventario.pocao_vida = (p.inventario.pocao_vida || 0) + 2
@@ -175,7 +212,7 @@ export async function cmdAtacar({ id }) {
       const s = subirNiveis(p)
       linhas.push(`• ${p.nome}${raro ? ' 🎁 ' + raro : ''}: +${xp} XP, +${ouro} ouro${pid === id ? ' (+golpe final)' : ''}${s > 0 ? ` 🌟 Nv ${p.nivel}` : ''}`)
     }
-    r += `\n💀 *O CHEFE CAIU!*\n${L}\n🎁 *RECOMPENSAS*\n${linhas.join('\n')}\n${L}\n🏆 Golpe final: ${j.nome} (+300 ouro e 2 poções)\nUm novo chefe surge com *!boss*`
+    r += `\n💀 *O CHEFE CAIU!*\n${L}\n🎁 *RECOMPENSAS*${(b.recompensa || 1) > 1 ? ` (bônus ×${b.recompensa})` : ''}\n${linhas.join('\n')}\n${L}\n🏆 Golpe final: ${j.nome} (+300 ouro e 2 poções)\nUm novo chefe surge com *!boss*`
   }
   if (b.dropsBerkas && b.dropsBerkas.length) r += '\n🌟 *DROPS DO BERKAS*\n' + b.dropsBerkas.join('\n') + '\n'
   await salvar()

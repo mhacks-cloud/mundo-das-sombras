@@ -1,3 +1,4 @@
+import {comandosExp,registrarItens,iniciarBackupExp} from './expansao_mds.js';
 import { cmdInventarioVisual } from './cartao_inventario.js'
 import { cmdAnunciar, cmdMercado, cmdComprarMercado, cmdCancelarAnuncio, cmdVerAnuncio } from './mercado.js'
 import { cmdAfk } from './afk.js'
@@ -8,6 +9,7 @@ import { cmdMinerar, cmdPescar, cmdColher, cmdMissoes as cmdDesafios, cmdMundo }
 import { cmdLeilao, cmdLeiloar, cmdLance, cmdCancelarLeilao, cmdComprarLeilao } from './leilao.js'
 import { cmdHorda, cmdDefender, cmdRaid, cmdAtacarRaid } from './horda.js'
 import { cmdForja } from './forja.js'
+import { infoArma } from './poder.js'
 // MUNDO DAS SOMBRAS - COMANDOS (Etapa 1)
 // sombras(sock, msg, m, texto, jid) -> true se tratou a mensagem
 import {
@@ -38,10 +40,18 @@ import { cmdResetar } from './admin3.js'
 import { cmdSquad } from './squad.js'
 import { cmdDungeonSquad } from './dungeon_squad.js'
 import { cmdSetsSquad } from './sets_squad.js'
+import { cmdItensClasse } from './itens_classe.js'
+import { cmdMasmorra, cmdMasmorraAgora } from './masmorra.js'
+import { cmdMasmorraRank, cmdFragmentos } from './masmorra_extra.js'
 import { cmdMeuId, cmdAdmin, cmdDar, cmdCurar, cmdResetCd } from './admin.js'
 import { cmdPet2 as cmdPet } from './pets2.js'
+import './pets3.js'
+import { cmdCorreio } from './correio.js'
+import { cmdArmazem } from './armazem.js'
+import { cmdVenderSobras } from './vender_sobras.js'
 import { cmdTorre, cmdTorreTop } from './torre.js'
 import { cmdCacar, cmdDescansar } from './batalha.js'
+import { cmdBestiario } from './bestiario.js'
 import { cmdBoss, cmdAtacar } from './boss.js'
 import { cmdEvento } from './eventos.js'
 import { cmdSkill, cmdEvoluir } from './skills.js'
@@ -422,6 +432,7 @@ async function cmdAjuda() {
 
 // Para adicionar um comando novo no futuro: crie a função e coloque aqui.
 const COMANDOS = {
+  ...(process.env.MDS_EXPANSAO === '1' ? comandosExp : {}),
   '!criar': cmdCriar,
   '!classes': cmdClassesBonito,
   '!classe': cmdClasse,
@@ -464,6 +475,11 @@ const COMANDOS = {
   '!squad': cmdSquad,
   '!dungeonsquad': cmdDungeonSquad,
   '!setssquad': cmdSetsSquad,
+  '!itensclasse': cmdItensClasse,
+  '!masmorra': cmdMasmorra,
+  '!masmorraagora': cmdMasmorraAgora,
+  '!masmorrarank': cmdMasmorraRank,
+  '!fragmentos': cmdFragmentos,
   '!curar': cmdCurar,
   '!resetcd': cmdResetCd,
   '!pet': cmdPet,
@@ -471,6 +487,8 @@ const COMANDOS = {
   '!torre': cmdTorre,
   '!torretop': cmdTorreTop,
   '!cacar': cmdCacar,
+  '!bestiario': cmdBestiario,
+  '!bestiário': cmdBestiario,
   '!descansar': cmdDescansar,
   '!boss': cmdBoss,
   '!atacar': cmdAtacar,
@@ -501,7 +519,6 @@ const COMANDOS = {
   '!missao': cmdMissoes,
   '!dungeon': cmdDungeon,
   '!dg': cmdDungeon,
-  '!masmorra': cmdDungeon,
   '!masmorras': cmdDungeon,
   '!distribuir': cmdDistribuir,
   '!loja': cmdLoja,
@@ -512,6 +529,10 @@ const COMANDOS = {
   '!desequipar': cmdDesequipar,
   '!usar': cmdUsar,
   '!vender': cmdVender,
+  '!correio': cmdCorreio,
+  '!armazem': cmdArmazem,
+  '!armazém': cmdArmazem,
+  '!vendersobras': cmdVenderSobras,
   '!forja': cmdForja,
   '!afk': cmdAfk,
   '!topconvites': cmdTopConvites,
@@ -600,7 +621,7 @@ export async function sombras(sock, msg, m, texto, jid) {
 
 // ===== FOTOS DO PERFIL =====
 // número (final do ID) -> arquivo na pasta fotos/. Quem estiver aqui NUNCA vê a foto da classe.
-const FOTOS_PESSOAIS = { '99833362': '3362.jpg' }
+const FOTOS_PESSOAIS = {}
 
 async function fotoPerfil(id) {
   try {
@@ -621,13 +642,21 @@ for (const nome of ['!equipar', '!desequipar']) {
   const f = COMANDOS[nome]
   if (typeof f === 'function') {
     COMANDOS[nome] = async (ctx) => {
-      const r = await f(ctx)
+      let r = await f(ctx)
       try {
         const j = buscarJogador(ctx.id)
         if (j && sincronizarSets(j)) await salvar()
+        // arma lendária/mítica/divina: mostra o atributo especial e o FC dela
+        if (nome === '!equipar' && j && typeof r === 'string' && r.startsWith('✅ *EQUIPADO!*')) {
+          const a = infoArma(j)
+          if (a && r.includes(a.item)) r += `\n✨ *${a.emoji} ${a.nome}* +${a.pct}% ${a.rotulo} (${a.raridade})\n💥 +${a.fc} FC`
+        }
       } catch (e) { console.log('[sets] erro:', e.message) }
       return r
     }
   } else console.log('[sets] aviso: ' + nome + ' não está no COMANDOS')
 }
 COMANDOS['!sets'] = cmdSets
+
+registrarItens();
+iniciarBackupExp();

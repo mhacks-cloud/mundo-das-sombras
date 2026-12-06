@@ -6,6 +6,58 @@ const LINHA = '━━━━━━━━━━━━━━━━━━'
 
 // tipo: arma | armadura | consumivel
 export const ITENS = {
+
+  varinha_necro_1: {
+    nome: 'Varinha do Aprendiz Sombrio',
+    emoji: '🪄',
+    tipo: 'arma',
+    bonus: 5,
+    int: 2,
+    preco: 100,
+    nivel: 1,
+    magica: true,
+    classe: 'necromante',
+    classeNome: 'Necromante'
+  },
+
+  manto_necro_1: {
+    nome: 'Manto do Aprendiz Sombrio',
+    emoji: '🧥',
+    tipo: 'armadura',
+    bonus: 3,
+    int: 1,
+    preco: 80,
+    nivel: 1,
+    classe: 'necromante',
+    classeNome: 'Necromante'
+  },
+
+  varinha_necro_5: {
+    nome: 'Varinha da Cripta',
+    emoji: '🦴',
+    tipo: 'arma',
+    bonus: 12,
+    int: 5,
+    preco: 400,
+    nivel: 5,
+    magica: true,
+    classe: 'necromante',
+    classeNome: 'Necromante'
+  },
+
+  manto_necro_5: {
+    nome: 'Manto da Cripta',
+    emoji: '🧥',
+    tipo: 'armadura',
+    bonus: 8,
+    int: 3,
+    preco: 350,
+    nivel: 5,
+    classe: 'necromante',
+    classeNome: 'Necromante'
+  },
+
+
   dente_goblin:     { nome: 'Dente de Goblin',        emoji: '🦷', tipo: 'material', preco: 40,   nivel: 1 },
   veneno_aranha:    { nome: 'Glândula de Veneno',     emoji: '🕸️', tipo: 'material', preco: 60,   nivel: 1 },
   asa_morcego:      { nome: 'Asa de Morcego',         emoji: '🦇', tipo: 'material', preco: 70,   nivel: 1 },
@@ -97,39 +149,94 @@ function textoItem(chave) {
   return it && it.int ? (base || '') + ' +' + it.int + ' INT' : base
 }
 
+const ROT_STAT = { arma: 'Ataque', colar: 'Ataque', armadura: 'Defesa', elmo: 'Defesa', botas: 'Vida máx', anel: 'Agilidade' }
+const ABREV = { arma: 'Atq', colar: 'Atq', armadura: 'Def', elmo: 'Def', botas: 'Vida', anel: 'Agi' }
+
 function textoItemBase(chave) {
   const it = ITENS[chave]
-  let det = ''
-  if (it.tipo === 'arma') det = `+${it.bonus} Ataque`
-  else if (it.tipo === 'colar') det = `+${it.bonus} Ataque`
-    else if (it.tipo === 'elmo') det = `+${it.bonus} Defesa`
-    else if (it.tipo === 'botas') det = `+${it.bonus} Vida máx`
-    else if (it.tipo === 'armadura') det = `+${it.bonus} Defesa`
+  let det
+  if (ROT_STAT[it.tipo]) det = `+${it.bonus} ${ROT_STAT[it.tipo]}`
   else if (it.tipo === 'material') det = 'vale ' + Math.floor(it.preco * 0.5) + ' ouro'
   else if (chave === 'cartao_troca_classe') det = 'uso único, use !trocarclasse'
   else if (it.efeito === 'hp') det = `cura ${it.valor} de vida`
-  else if (it.efeito === 'mana') det = `restaura ${it.valor} de mana`
+  else if (it.efeito === 'mp' || it.efeito === 'mana') det = `restaura ${it.valor} de mana`
   else det = 'item especial'
   return `${it.emoji} *${it.nome}* (${det})`
 }
 
-export async function cmdLoja({ id }) {
+const fmtN = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+const POR_PAG_LOJA = 8
+const CATS_LOJA = {
+  armas: { titulo: '⚔️ ARMAS', tipo: 'arma' },
+  armaduras: { titulo: '🛡️ ARMADURAS', tipo: 'armadura' },
+  consumiveis: { titulo: '🧪 CONSUMÍVEIS', tipo: 'consumivel' },
+}
+
+// itens que o jogador pode ver/comprar na loja, do mais fraco ao mais forte
+function itensDaLoja(j, tipo) {
+  return Object.entries(ITENS)
+    .filter(([, it]) => it.tipo === tipo && !it.raridade && !it.forja && !it.exclusivo && Number.isFinite(it.preco) &&
+      (!it.classe || it.classe === j.classe || (j.classe === 'necromante' && it.classe === 'mago')))
+    .sort((x, y) => (x[1].nivel - y[1].nivel) || (x[1].preco - y[1].preco))
+}
+
+const bonusEquipado = (j, tipo) => (j.equip && j.equip[tipo] && ITENS[j.equip[tipo]] ? ITENS[j.equip[tipo]].bonus || 0 : 0)
+
+function deltaTxt(j, it) {
+  if (!ABREV[it.tipo] || it.tipo !== 'arma' && it.tipo !== 'armadura') return ''
+  const d = it.bonus - bonusEquipado(j, it.tipo)
+  return d > 0 ? ` ▲+${d}` : d < 0 ? ` ▼${d}` : ' ＝'
+}
+
+function linhaLoja(j, k, it) {
+  const marca = j.nivel < it.nivel ? '🔒' : j.ouro < it.preco ? '💸' : '•'
+  return `${marca} ${textoItem(k)}${deltaTxt(j, it)}\n    💰 ${fmtN(it.preco)} · Nv ${it.nivel}`
+}
+
+export async function cmdLoja({ id, args }) {
   const j = buscarJogador(id)
   if (!j) return semPersonagem()
-  const grupo = (tipo) => {
-    const l = Object.entries(ITENS)
-      .filter(([, it]) => it.tipo === tipo && !it.raridade && !it.forja && !it.exclusivo && Number.isFinite(it.preco))
-      .map(([k, it]) => (j.nivel < it.nivel ? '🔒 ' : '• ') + textoItem(k) + ' — 💰 ' + it.preco + ' · Nv ' + it.nivel)
-    return l.length ? l.join('\n') : '_Nada à venda._'
+  preparar(j)
+  const a = (args || []).map(String)
+  const cat = a.map((x) => { const n = semAcento(x); return n.length >= 3 ? Object.keys(CATS_LOJA).find((c) => c.startsWith(n)) : null }).find(Boolean)
+  const cab = `🏪 *LOJA - ${NOME_JOGO}*\n${LINHA}\n💰 Ouro: *${fmtN(j.ouro)}* · ⭐ Nível *${j.nivel}*\n${LINHA}\n`
+
+  if (!cat) {
+    const resumo = Object.entries(CATS_LOJA).map(([c, d]) => `${d.titulo} (${itensDaLoja(j, d.tipo).length}) → *!loja ${c}*`).join('\n')
+    const rec = []
+    for (const tipo of ['arma', 'armadura']) {
+      const atual = bonusEquipado(j, tipo)
+      const melhor = itensDaLoja(j, tipo).filter(([, it]) => it.nivel <= j.nivel && it.bonus > atual).sort((x, y) => y[1].bonus - x[1].bonus)[0]
+      if (melhor) {
+        const [k, it] = melhor
+        const falta = it.preco > j.ouro ? ` _(faltam ${fmtN(it.preco - j.ouro)})_` : ''
+        rec.push(`• ${textoItem(k)}${deltaTxt(j, it)} — 💰 ${fmtN(it.preco)}${falta}`)
+      }
+    }
+    return cab + resumo + '\n\n🎯 *Upgrade recomendado*\n' + (rec.length ? rec.join('\n') : '_Você já tem o melhor equipamento disponível pro seu nível._') +
+      `\n${LINHA}\nComprar: *!comprar nome [qtd]*`
   }
-  return (
-    `🏪 *LOJA - ${NOME_JOGO}*\n${LINHA}\n` +
-    `💰 Seu ouro: *${j.ouro}*\n${LINHA}\n\n` +
-    `⚔️ *ARMAS*\n${grupo('arma')}\n\n` +
-    `🛡️ *ARMADURAS*\n${grupo('armadura')}\n\n` +
-    `🧪 *CONSUMÍVEIS*\n${grupo('consumivel')}\n\n${LINHA}\n` +
-    '🔒 = nível insuficiente\nComprar: *!comprar nome [qtd]*\nExemplo: *!comprar espada de ferro* | *!comprar pocao de vida 3*'
-  )
+
+  const lista = itensDaLoja(j, CATS_LOJA[cat].tipo)
+  const paginas = Math.max(1, Math.ceil(lista.length / POR_PAG_LOJA))
+  const pg = Math.min(paginas, Math.max(1, Number(a.find((x) => /^\d{1,3}$/.test(x))) || 1))
+  const fatia = lista.slice((pg - 1) * POR_PAG_LOJA, pg * POR_PAG_LOJA)
+  return cab + `${CATS_LOJA[cat].titulo}  _(pág ${pg}/${paginas})_\n\n` +
+    (fatia.length ? fatia.map(([k, it]) => linhaLoja(j, k, it)).join('\n') : '_Nada à venda._') +
+    `\n${LINHA}\n🔒 nível baixo · 💸 ouro insuficiente · ▲▼ vs equipado\n` +
+    (pg < paginas ? `Próxima: *!loja ${cat} ${pg + 1}*\n` : '') + 'Comprar: *!comprar nome [qtd]*'
+}
+
+// acha item na mochila por id OU nome (sem acento, parcial)
+function resolverInv(j, nomeArgs) {
+  const busca = _norm((nomeArgs || []).join(' '))
+  if (!busca) return { chave: null, erro: null }
+  const meus = Object.keys(j.inventario || {}).filter((k) => j.inventario[k] > 0 && ITENS[k])
+  let r = meus.filter((k) => _norm(k) === busca || _norm(ITENS[k].nome) === busca)
+  if (!r.length) r = meus.filter((k) => _norm(k).includes(busca) || _norm(ITENS[k].nome).includes(busca))
+  if (r.length === 1) return { chave: r[0], erro: null }
+  if (r.length > 1) return { chave: null, erro: '⚠️ Qual deles?\n' + r.slice(0, 8).map((k) => '• ' + ITENS[k].nome + ' → *' + k + '*').join('\n') }
+  return { chave: null, erro: '⚠️ Não achei esse item na mochila. Veja *!inv*.' }
 }
 
 export async function cmdComprar({ id, args }) {
@@ -154,6 +261,7 @@ export async function cmdComprar({ id, args }) {
   const todos = Object.keys(ITENS)
   const naLoja = todos.filter((k) => {
     const x = ITENS[k]
+    if (x.classe === "necromante" && j.classe !== "necromante") return false
     return !x.forja && !x.exclusivo && !x.raridade && Number.isFinite(x.preco) && ['arma', 'armadura', 'consumivel'].includes(x.tipo)
   })
   const achados = casa(naLoja)
@@ -219,15 +327,16 @@ export async function cmdEquipar({ id, args }) {
   const j = buscarJogador(id)
   if (!j) return semPersonagem()
   preparar(j)
-  const chave = acharItem(args[0])
-  if (!chave) return 'Use: *!equipar id*\nVeja seus itens em *!inventario*'
+  const r = resolverInv(j, args)
+  const chave = r.chave
+  if (!chave) return r.erro || 'Use: *!equipar nome*\nVeja seus itens em *!inventario*'
   const it = ITENS[chave]
   if (it.tipo === 'consumivel') return '⚠️ Isso é consumível. Use *!usar ' + chave + '*'
   if (!(j.inventario[chave] > 0)) return '⚠️ Você não tem esse item no inventário.'
   if (j.nivel < it.nivel) return `⚠️ Você precisa do nível *${it.nivel}* para equipar *${it.nome}*.`
   const slot = SLOT[it.tipo]
     if (!slot) return '⚠️ Esse item não pode ser equipado.'
-    if (it.classe && j.classe !== it.classe) return '⚠️ Esse item é exclusivo da classe *' + it.classeNome + '*.'
+    if (it.classe && j.classe !== it.classe && !(j.classe === 'necromante' && it.classe === 'mago')) return '⚠️ Esse item é exclusivo da classe *' + it.classeNome + '*.'
   let troca = ''
   const antigo = j.equip[it.tipo]
   if (antigo) {
@@ -266,20 +375,26 @@ export async function cmdUsar({ id, args }) {
   const j = buscarJogador(id)
   if (!j) return semPersonagem()
   preparar(j)
-  const chave = acharItem(args[0])
-  if (!chave) return 'Use: *!usar id*\nExemplo: *!usar pocao_vida*'
+  const a = (args || []).map(String)
+  let qtd = 1
+  if (a.length > 1 && /^\d{1,3}$/.test(a[a.length - 1])) qtd = Math.max(1, Number(a.pop()))
+  const r = resolverInv(j, a)
+  const chave = r.chave
+  if (!chave) return r.erro || 'Use: *!usar nome [qtd]*\nExemplo: *!usar pocao de vida 3*'
   const it = ITENS[chave]
   if (it.tipo !== 'consumivel') return '⚠️ Esse item não é consumível. Use *!equipar ' + chave + '*'
-  if (!(j.inventario[chave] > 0)) return '⚠️ Você não tem esse item.'
-  const campo = it.efeito
+  const campo = it.efeito === 'mana' ? 'mp' : it.efeito
+  if (campo !== 'hp' && campo !== 'mp') return '⚠️ Esse item não pode ser usado por aqui.'
   const max = campo === 'hp' ? j.hpMax : j.mpMax
   if (j[campo] >= max) return `✅ Sua ${campo === 'hp' ? 'vida' : 'mana'} já está cheia.`
+  const precisa = Math.ceil((max - j[campo]) / it.valor)
+  const n = Math.min(qtd, j.inventario[chave], precisa)
   const antes = j[campo]
-  j[campo] = Math.min(max, j[campo] + it.valor)
-  tirar(j, chave, 1)
+  j[campo] = Math.min(max, j[campo] + it.valor * n)
+  tirar(j, chave, n)
   await salvar()
   return (
-    `${it.emoji} *${it.nome} usada!*\n${LINHA}\n` +
+    `${it.emoji} *${it.nome}* x${n} usada${n > 1 ? 's' : ''}!\n${LINHA}\n` +
     `${campo === 'hp' ? '❤️ Vida' : '🔵 Mana'}: ${antes} ➜ *${j[campo]}/${max}*`
   )
 }

@@ -2,6 +2,7 @@ import { buscarJogador, salvar } from './banco.js'
 import { NOME_JOGO, CLASSES } from './config.js'
 import { bonusPet } from './pets.js'
 import { aplicarPassivaAtributos } from './passivas.js'
+import { bonusArma } from './poder.js'
 
 const L = '━━━━━━━━━━━━━━━━━━'
 const DUR = 10 * 60 * 1000
@@ -24,21 +25,25 @@ const SKILLS = {
 }
 
 const NOMES_EVO = {
-  guerreiro: ['Cavaleiro', 'Senhor da Guerra'],
-  mago: ['Arquimago', 'Mago Supremo'],
-  assassino: ['Sombra Letal', 'Mestre das Sombras'],
-  arqueiro: ['Franco-Atirador', 'Lenda do Arco'],
-  paladino: ['Cruzado', 'Guardião Divino'],
-  ceifador: ['Ceifador Sombrio', 'Ceifador da Morte'],
-  gladiador:     ['Campeão da Arena', 'Lenda do Coliseu'],
-  sanguinario:   ['Caçador Carmesim', 'Senhor do Sangue'],
-  necromante:    ['Invocador de Almas', 'Lorde dos Mortos'],
-  estigio:       ['Guardião do Estige', 'Senhor do Rio Negro'],
-  laminasgemeas: ['Dançarino de Lâminas', 'Mestre Gêmeo'],
-  bardo:         ['Menestrel', 'Maestro Lendário'],
+  guerreiro: ['Cavaleiro', 'Senhor da Guerra', 'Comandante Lendário', 'Titã da Guerra', 'General Imortal', 'Colosso de Aço', 'Deus da Guerra'],
+  mago: ['Arquimago', 'Mago Supremo', 'Mestre dos Elementos', 'Arcanista Eterno', 'Feiticeiro Astral', 'Senhor do Caos Arcano', 'Arquimago Divino'],
+  assassino: ['Sombra Letal', 'Mestre das Sombras', 'Espectro Silencioso', 'Rei das Sombras', 'Lâmina Fantasma', 'Algoz Noturno', 'Morte Silenciosa'],
+  arqueiro: ['Franco-Atirador', 'Lenda do Arco', 'Olho do Falcão', 'Arqueiro Celestial', 'Caçador das Estrelas', 'Flecha do Destino', 'Deus do Arco'],
+  paladino: ['Cruzado', 'Guardião Divino', 'Campeão Sagrado', 'Arauto da Luz', 'Santo Guerreiro', 'Espada da Aurora', 'Avatar da Luz'],
+  ceifador: ['Ceifador Sombrio', 'Ceifador da Morte', 'Arauto do Fim', 'Ceifador Eterno', 'Colhedor de Eras', 'Senhor das Almas', 'Morte Encarnada'],
+  gladiador:     ['Campeão da Arena', 'Lenda do Coliseu', 'Rei da Arena', 'Imortal do Coliseu', 'Campeão Imortal', 'Titã do Coliseu', 'Deus da Arena'],
+  sanguinario:   ['Caçador Carmesim', 'Senhor do Sangue', 'Lorde Carmesim', 'Soberano Sanguinário', 'Barão do Sangue', 'Rei Carmesim', 'Deus do Sangue'],
+  necromante:    ['Invocador de Almas', 'Lorde dos Mortos', 'Arquilich', 'Imperador dos Mortos', 'Senhor da Eternidade', 'Rei dos Condenados', 'Deus dos Mortos'],
+  estigio:       ['Guardião do Estige', 'Senhor do Rio Negro', 'Arauto do Abismo', 'Soberano do Estige', 'Barqueiro do Abismo', 'Rei do Estige', 'Deus do Rio Negro'],
+  laminasgemeas: ['Dançarino de Lâminas', 'Mestre Gêmeo', 'Tempestade de Aço', 'Lâmina Eterna', 'Furacão Gêmeo', 'Dançarino Eterno', 'Deus das Lâminas'],
+  bardo:         ['Menestrel', 'Maestro Lendário', 'Trovador Épico', 'Voz dos Deuses', 'Lenda Viva', 'Cantor das Eras', 'Maestro dos Deuses'],
 }
-const EVO_NIVEL = [10, 20]
-const EVO_CUSTO = [1000, 5000]
+const EVO_NIVEL = [10, 20, 35, 50, 65, 80, 100]
+const EVO_CUSTO = [1000, 5000, 15000, 40000, 60000, 150000, 400000]
+// ganho de cada evolução: [vida máx, mana máx, ataque, defesa, agilidade]
+const EVO_GANHO = [[50, 30, 5, 5, 3], [50, 30, 5, 5, 3], [80, 50, 8, 8, 4], [120, 70, 12, 12, 6],
+  [160, 90, 16, 16, 8], [200, 120, 20, 20, 10], [260, 160, 26, 26, 13]]
+const EVO_MAX = EVO_NIVEL.length
 
 const custoMp = (j, s) => (j.classe === 'mago' ? Math.ceil(s.mp * 0.8) : s.mp)
 
@@ -59,6 +64,8 @@ export function bonusSkill(j, eu) {
 function _bonusSkillBase(j, eu) {
   const p = bonusPet(j)
   const base = { atk: eu.atk + p.atk, def: eu.def + p.def, agi: eu.agi + p.agi }
+  const a = bonusArma(j, base) // atributo especial da arma lendária/mítica/divina
+  base.atk += a.atk; base.def += a.def; base.agi += a.agi
   const b = j.buff
   if (b && b.ate > Date.now()) return { atk: base.atk + b.atk, def: base.def + b.def, agi: base.agi + b.agi }
   return base
@@ -67,6 +74,18 @@ function _bonusSkillBase(j, eu) {
 export function nomeClasse(j) {
   const e = j.evolucao || 0
   return e > 0 ? NOMES_EVO[j.classe][e - 1] : CLASSES[j.classe].nome
+}
+
+export function infoEvolucao(j) {
+  const e = j.evolucao || 0
+  return {
+    atual: e,
+    max: EVO_MAX,
+    nome: nomeClasse(j),
+    proxNome: NOMES_EVO[j.classe]?.[e] ?? null,
+    proxNivel: EVO_NIVEL[e] ?? null,
+    proxCusto: EVO_CUSTO[e] ?? null,
+  }
 }
 
 export async function cmdSkill({ id, args }) {
@@ -112,7 +131,7 @@ export async function cmdEvoluir({ id }) {
   const j = buscarJogador(id)
   if (!j) return semPersonagem()
   const e = j.evolucao || 0
-  if (e >= 2) return `👑 Você já alcançou a forma máxima: *${nomeClasse(j)}*!`
+  if (e >= EVO_MAX) return `👑 Você já alcançou a forma máxima: *${nomeClasse(j)}*!`
   const nv = EVO_NIVEL[e]
   const custo = EVO_CUSTO[e]
   const prox = NOMES_EVO[j.classe][e]
@@ -120,15 +139,16 @@ export async function cmdEvoluir({ id }) {
   if (j.ouro < custo) return `⚠️ Evoluir custa *${custo}* ouro. Você tem *${j.ouro}*.`
   j.ouro -= custo
   j.evolucao = e + 1
-  j.hpMax += 50; j.mpMax += 30
-  j.ataque += 5; j.defesa += 5; j.agilidade += 3
+  const [gHp, gMp, gAtk, gDef, gAgi] = EVO_GANHO[e]
+  j.hpMax += gHp; j.mpMax += gMp
+  j.ataque += gAtk; j.defesa += gDef; j.agilidade += gAgi
   j.hp = j.hpMax; j.mp = j.mpMax
   await salvar()
   return (
     `🌟🌟🌟 *EVOLUÇÃO!* 🌟🌟🌟\n${L}\n` +
     `${CLASSES[j.classe].emoji} ${CLASSES[j.classe].nome} ➜ *${prox}*\n${L}\n` +
-    `❤️ Vida máx +50 | 🔵 Mana máx +30\n⚔️ +5 | 🛡️ +5 | 💨 +3\n` +
+    `❤️ Vida máx +${gHp} | 🔵 Mana máx +${gMp}\n⚔️ +${gAtk} | 🛡️ +${gDef} | 💨 +${gAgi}\n` +
     `💰 -${custo} ouro\n💖 Vida e mana recuperadas!` +
-    (e + 1 < 2 ? `\n\nPróxima evolução: nível ${EVO_NIVEL[1]} (${EVO_CUSTO[1]} ouro)` : '')
+    (e + 1 < EVO_MAX ? `\n\nPróxima evolução: nível ${EVO_NIVEL[e + 1]} (${EVO_CUSTO[e + 1]} ouro)` : '\n\n👑 Forma máxima alcançada!')
   )
 }

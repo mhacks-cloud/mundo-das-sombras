@@ -1,5 +1,8 @@
 import { buscarJogador, todosJogadores } from './banco.js'
 import { NOME_JOGO, CLASSES, ORDEM_CLASSES, TREINO, xpParaProximoNivel } from './config.js'
+import { calcularPoder, posicaoPoder, fmt, infoArma } from './poder.js'
+import { bonusSkill, infoEvolucao } from './skills.js'
+import { chanceCritico } from './batalha.js'
 
 const L = '━━━━━━━━━━━━━━━━━━━━'
 const TOPO = `╔══════════════════╗\n   ⚔️ *${NOME_JOGO}* ⚔️\n╚══════════════════╝\n`
@@ -29,7 +32,7 @@ function listaComandos() {
   return [
     sec("👤 PERSONAGEM", ["*!criar* Nome", "*!perfil* (ou *!p*)", "*!status*", "*!classes* — lista as 12 classes", "*!classe* N — escolher classe", "*!trocarclasse* N — usa o Cartão de Troca", "*!ranking* (ou *!top*)"]),
     sec("📈 EVOLUÇÃO", ["*!treinar* (30 min)", "*!distribuir* atributo N", "*!daily*", "*!missoes*", "*!evoluir*", "*!pet*", "*!conquistas*", "*!titulo*", "*!relampago*"]),
-    sec("⚔️ COMBATE", ["*!cacar* (2 min)", "*!dungeon* N (1h)", "*!descansar* (10 min)", "*!skill* — habilidades", "*!torre* · *!torretop*"]),
+    sec("⚔️ COMBATE", ["*!cacar* (2 min)", "*!dungeon* N (1h)", "*!descansar* (10 min)", "*!bestiario* — monstros descobertos", "*!drops* — o que cada monstro dropa", "*!skill* — habilidades", "*!torre* · *!torretop*"]),
     sec("👹 CHEFES E EVENTOS", ["*!boss* — ver o chefe", "*!atacar*", "*!mundial* · *!am*", "*!evento*", "_Berkas aparece sábado e domingo_"]),
     sec("🥊 PVP", ["*!duelar* Nome", "*!aceitar* · *!recusar*", "*!arena*"]),
     sec("🎒 ITENS E LOJA", ["*!loja*", "*!comprar* id", "*!inv* — inventário", "*!equipar* id · *!desequipar* arma/armadura", "*!usar* id", "*!vender* nome [qtd] · *!vender materiais*"]),
@@ -76,13 +79,19 @@ export async function cmdStatusBonito({ id }) {
   const c = CLASSES[j.classe]
   const b = j.base || {}
   const need = xpParaProximoNivel(j.nivel)
+  const evo = infoEvolucao(j)
+  const arma = infoArma(j)
+  const poder = calcularPoder(j)
+  const pos = posicaoPoder(j, todosJogadores())
+  // mesma agilidade usada na batalha (inclui pet, habilidade ativa e passivas)
+  const crit = chanceCritico(bonusSkill(j, { atk: j.ataque, def: j.defesa, agi: j.agilidade }).agi)
   const li = (e, r, a, base) => {
     const dif = base === undefined ? 0 : a - base
     return `${e} ${r}: *${a}*${dif > 0 ? ` (+${dif} bônus)` : ''}`
   }
   return (
     `${TOPO}\n📊 *STATUS DE ${j.nome.toUpperCase()}*\n` +
-    `${c.emoji} ${c.nome} | ⭐ Nível ${j.nivel}\n${L}\n` +
+    `${c.emoji} ${evo.nome} | ⭐ Nível ${j.nivel}\n${L}\n` +
     `✨ XP ${j.xp}/${need}\n[${barra(j.xp, need)}]\n` +
     `📈 Faltam *${need - j.xp}* XP para o nível ${j.nivel + 1}\n${L}\n` +
     `${li('❤️', 'Vida máx', j.hpMax, b.hp)}\n` +
@@ -91,7 +100,15 @@ export async function cmdStatusBonito({ id }) {
     `${(j.classe === 'mago' || j.classe === 'necromante') ? '🧠 Inteligência: *' + (j.inteligencia || 0) + '*\n' : ''}` +
     `${li('🛡️', 'Defesa', j.defesa, b.defesa)}\n` +
     `${li('💨', 'Agilidade', j.agilidade, b.agilidade)}\n${L}\n` +
-    `💰 Ouro: *${j.ouro}*\n🎯 Pontos livres: *${j.pontos}*\n${L}\n` +
+    `💰 Ouro: *${fmt(j.ouro)}*\n🎯 Pontos livres: *${j.pontos}*\n${L}\n` +
+    `💥 *FORÇA DE COMBATE*\n` +
+    `💥 FC: *${fmt(poder)}* (#${pos.pos} de ${pos.total})\n` +
+    (arma
+      ? `🗡️ ${arma.item}\n   ✨ ${arma.emoji} ${arma.nome} +${arma.pct}% ${arma.rotulo} | +${fmt(arma.fc)} FC\n`
+      : `💡 Arma Lendária ou Mítica dá atributo especial + FC\n`) +
+    `🎯 Chance de crítico: *${(Math.round(crit * 1000) / 10).toString().replace('.', ',')}%*\n` +
+    `🌟 Evolução: *${evo.atual}/${evo.max}*` +
+    (evo.proxNome ? ` → ${evo.proxNome} no nível ${evo.proxNivel} (${fmt(evo.proxCusto)} ouro)` : ' 👑 forma máxima') + `\n${L}\n` +
     `⏱️ *TEMPOS*\n` +
     `🏋️ Treino: ${pronto(j.ultimoTreino, TREINO.intervaloMs)}\n` +
     `⚔️ Caçada: ${pronto(j.ultimaCaca, 2 * 60 * 1000)}\n` +

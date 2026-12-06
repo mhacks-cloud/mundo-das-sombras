@@ -10,9 +10,10 @@ import { vitoriaHook } from './mundo.js'
 import { bonusSkill } from './skills.js'
 import { passivaAtaque, passivaDefesa } from './passivas.js'
 import { NOME_JOGO, NIVEL, xpParaProximoNivel } from './config.js'
+import { registrarBestiario, definirCatalogo } from './bestiario.js'
 
 const LINHA = '━━━━━━━━━━━━━━━━━━'
-const CACA = { intervaloMs: 2 * 60 * 1000, descansoMs: 10 * 60 * 1000, maxRodadas: 20 }
+const CACA = { intervaloMs: 2 * 60 * 1000, descansoMs: 10 * 60 * 1000, maxRodadas: 25 }
 
 const MONSTROS = [
   { nome: 'Slime Sombrio',       emoji: '🟣', minNivel: 1,  hp: 30,  atk: 8,  def: 2,  agi: 4,  xp: 20,  ouro: 8 },
@@ -26,8 +27,26 @@ const MONSTROS = [
 // ===== AJUSTES DOS ELITES =====
 const ELITE_CHANCE = 0.05
 const ELITE_NIVEL_MIN = 5
-const ELITE_DANO = 0.13
-const ELITE_VIDA = 6
+const ELITE_DANO = 0.07 // % da vida máx do jogador que o elite tira por golpe
+const ELITE_VIDA = 5 // vida do elite = ataque do jogador x isto
+
+// ===== BALANCEAMENTO DA CAÇADA (mexa só aqui) =====
+// "razão" = quantas vezes você aguenta mais do que o monstro. 1.0 = luta empatada.
+const BAL = {
+  razaoMin: 2.2, // monstro comum só aparece se a razão for pelo menos isso (vitória folgada)
+  razaoElite: 1.6, // elite e lendário: mais perigosos, mas nunca impossíveis
+  razaoFallback: 1.5, // quando nenhum monstro serve (jogador muito fraco/ferido)
+  rodadasMax: 16, // monstro que demora mais que isso pra morrer não aparece (evita empate)
+  vidaMinPct: 0.25, // com menos vida que isso o jogador não caça
+  perdaPct: 0.03, // derrota: perde 3% do ouro...
+  perdaElitePct: 0.06, // ...ou 6% se foi elite
+  perdaTetoPorNivel: 25, // ...no máximo nível x 25 de ouro (elite x2)
+  protecaoNivel: 10, // até esse nível derrota não tira ouro
+  seqPorVitoria: 0.02, // +2% de ouro por vitória seguida
+  seqMax: 10, // até 10 vitórias seguidas (+20%)
+  estreiaOuro: 2, // 1ª vez que derrota uma espécie: ouro extra = ouro do monstro x isto
+  estreiaXp: 1, // ...e xp extra = xp do monstro x isto
+}
 
 const MONSTROS_NOVOS = [
   { nome: 'Goblin Ladrão',        emoji: '👺', minNivel: 2,  hp: 50,   atk: 13,  def: 5,  agi: 14, xp: 30,   ouro: 15 },
@@ -45,6 +64,9 @@ const MONSTROS_NOVOS = [
   { nome: 'Titã de Gelo',         emoji: '🧊', minNivel: 26, hp: 1200, atk: 115, def: 65, agi: 12, xp: 1400, ouro: 650 },
 ]
 
+const CATALOGO = [...MONSTROS, ...MONSTROS_NOVOS, ...MONSTROS_EXTRA, ...MONSTROS_ALTO, ...MONSTROS_ALTO2]
+definirCatalogo(CATALOGO)
+
 const ELITES = [
   { nome: 'Ogro Sanguinário [ELITE]',  emoji: '🩸' },
   { nome: 'Cavaleiro da Morte [ELITE]', emoji: '⚰️' },
@@ -55,18 +77,19 @@ const ELITES = [
 ]
 
 // o elite é montado em cima do status do jogador
-function sortearElite(nivel, j) {
+function sortearElite(nivel, j, eu) {
   if (!j || nivel < ELITE_NIVEL_MIN || Math.random() >= ELITE_CHANCE) return null
   const b = ELITES[Math.floor(Math.random() * ELITES.length)]
-  const hp = Math.round((j.ataque || 20) * ELITE_VIDA + nivel * 20)
+  const hp = Math.round((eu.atk || 20) * ELITE_VIDA + nivel * 20)
   return {
     nome: b.nome, emoji: b.emoji, elite: true,
     hp, hpMax: hp,
-    atk: Math.round((j.hpMax || 100) * ELITE_DANO + (j.defesa || 0) * 0.3),
-    def: Math.round((j.ataque || 20) * 0.4),
-    agi: Math.round((j.agilidade || 10) * 1.1),
+    atk: Math.round((j.hpMax || 100) * ELITE_DANO + (eu.def || 0) * 0.3),
+    def: Math.round((eu.atk || 20) * 0.4),
+    agi: Math.round((eu.agi || 10) * 1.1),
     xp: 300 + nivel * 60,
     ouro: 200 + nivel * 40,
+    minNivel: nivel,
   }
 }
 
@@ -82,23 +105,36 @@ function semPersonagem() {
   return `⚠️ Você ainda não tem personagem no *${NOME_JOGO}*.\nCrie o seu com: *!criar SeuNome*`
 }
 
-function sortearMonstro(nivel, j) {
-  const el = sortearElite(nivel, j)
-  if (el) return el
-  const leg = sortearLendario(nivel)
-  if (leg) return leg
-  const lista = [...MONSTROS, ...MONSTROS_NOVOS, ...MONSTROS_EXTRA, ...MONSTROS_ALTO, ...MONSTROS_ALTO2].filter((m) => m.minNivel <= nivel).sort((a, b) => a.minNivel - b.minNivel).slice(-9)
-  // prefere monstros perto do seu nível; os mais fortes saem com mais frequência
-  const perto = lista.filter((m) => m.minNivel >= nivel * 0.6)
-  const pool = perto.length ? perto : lista.slice(-3)
-  let sorteio = Math.random() * ((pool.length * (pool.length + 1)) / 2)
-  let base = pool[pool.length - 1]
-  for (let i = 0; i < pool.length; i++) {
-    sorteio -= i + 1
-    if (sorteio < 0) { base = pool[i]; break }
+// ===== PREVISÃO DE LUTA =====
+const esquivaDe = (def, atk) => Math.min(0.4, Math.max(0.03, 0.05 + (def.agi - atk.agi) * 0.02))
+function danoMedio(atk, def) {
+  const bruto = Math.max(1, atk.atk - def.def * 0.5)
+  return bruto * (1 - esquivaDe(def, atk)) * 1.1 // 1.1 = críticos
+}
+const rodadasParaMatar = (mon, eu) => mon.hp / danoMedio(eu, mon)
+// > 1 = o jogador vence. 2 = aguenta o dobro do que o monstro aguenta.
+function razao(mon, eu, hpJogador) {
+  const quantoDemoraMatar = rodadasParaMatar(mon, eu)
+  const quantoDemoraMorrer = hpJogador / danoMedio(mon, eu)
+  return quantoDemoraMorrer / quantoDemoraMatar
+}
+
+// deixa o monstro mais fraco até a luta ficar justa. Devolve o quanto das recompensas ele "vale" ainda.
+function suavizar(mon, eu, hpJogador, alvo) {
+  const hp0 = mon.hp, atk0 = mon.atk
+  for (let i = 0; i < 60 && (razao(mon, eu, hpJogador) < alvo || rodadasParaMatar(mon, eu) > BAL.rodadasMax); i++) {
+    mon.hp = Math.max(1, Math.round(mon.hp * 0.92))
+    mon.atk = Math.max(1, Math.round(mon.atk * 0.96))
   }
-  const fr = 1 + Math.max(0, nivel - base.minNivel) * 0.08 // recompensas (xp e ouro)
-  const f = 1 + Math.max(0, nivel - base.minNivel) * 0.05 // forca do monstro (era 0.08)
+  mon.hpMax = mon.hp
+  const fator = (mon.hp / hp0) * (mon.atk / atk0)
+  return Math.min(1, Math.max(0.4, Math.sqrt(fator)))
+}
+
+function montarMonstro(base, nivel) {
+  const dif = Math.min(40, Math.max(0, nivel - base.minNivel))
+  const fr = Math.min(2.5, 1 + dif * 0.06) // recompensas (xp e ouro)
+  const f = 1 + dif * 0.03 // força do monstro
   const hp = Math.round(base.hp * f)
   return {
     nome: base.nome, emoji: base.emoji,
@@ -112,12 +148,49 @@ function sortearMonstro(nivel, j) {
   }
 }
 
+function aplicarRecompensa(mon, v) {
+  if (v >= 1) return
+  mon.xp = Math.max(1, Math.round(mon.xp * v))
+  mon.ouro = Math.max(1, Math.round(mon.ouro * v))
+}
+
+function sortearMonstro(nivel, j, eu) {
+  const hpAgora = Math.max(1, j.hp)
+  const el = sortearElite(nivel, j, eu)
+  if (el) { aplicarRecompensa(el, suavizar(el, eu, hpAgora, BAL.razaoElite)); return el }
+  const leg = sortearLendario(nivel)
+  if (leg) {
+    leg.minNivel = nivel
+    leg.hpMax = leg.hp
+    aplicarRecompensa(leg, suavizar(leg, eu, hpAgora, BAL.razaoElite))
+    return leg
+  }
+  // todos os monstros que o seu nível alcança, já ajustados ao seu nível
+  const cand = CATALOGO.filter((m) => m.minNivel <= nivel).map((m) => montarMonstro(m, nivel))
+  // só entram os que você derrota com folga com a vida que tem agora
+  const ok = cand.filter((m) => razao(m, eu, hpAgora) >= BAL.razaoMin && rodadasParaMatar(m, eu) <= BAL.rodadasMax).sort((a, b) => a.minNivel - b.minNivel)
+  if (!ok.length) {
+    // ninguém serve (jogador fraco ou ferido): pega o mais fácil e enfraquece até ficar justo
+    const m = cand.sort((a, b) => razao(b, eu, hpAgora) - razao(a, eu, hpAgora))[0]
+    aplicarRecompensa(m, suavizar(m, eu, hpAgora, BAL.razaoFallback))
+    return m
+  }
+  // entre os que servem, os 6 mais fortes; os mais fortes saem com mais frequência
+  const pool = ok.slice(-6)
+  let sorteio = Math.random() * ((pool.length * (pool.length + 1)) / 2)
+  for (let i = 0; i < pool.length; i++) {
+    sorteio -= i + 1
+    if (sorteio < 0) return pool[i]
+  }
+  return pool[pool.length - 1]
+}
+
 function golpe(atacante, defensor) {
   const esquiva = Math.min(0.4, Math.max(0.03, 0.05 + (defensor.agi - atacante.agi) * 0.02))
   if (Math.random() < esquiva) return { dano: 0, esquivou: true, critico: false }
   let dano = Math.max(1, Math.round(atacante.atk - defensor.def * 0.5))
   dano = Math.max(1, Math.round(dano * (0.85 + Math.random() * 0.3)))
-  const critico = Math.random() < 0.1
+  const critico = Math.random() < chanceCritico(atacante.agi)
   if (critico) dano *= 2
   return { dano, esquivou: false, critico }
 }
@@ -136,6 +209,11 @@ function subirNiveis(j) {
   return subiu
 }
 
+const barra = (v, max, n = 10) => {
+  const c = Math.max(0, Math.min(n, Math.round((Math.max(0, v) / Math.max(1, max)) * n)))
+  return '█'.repeat(c) + '░'.repeat(n - c)
+}
+
 export async function cmdCacar({ id }) {
   const j = buscarJogador(id)
   if (!j) return semPersonagem()
@@ -143,11 +221,17 @@ export async function cmdCacar({ id }) {
   const falta = (j.ultimaCaca || 0) + CACA.intervaloMs - Date.now()
   if (falta > 0) return `⏳ Você ainda está se recuperando! Espere *${tempo(falta)}* para caçar de novo.`
   if (j.hp <= 0) return '🩸 Você está sem vida! Use *!descansar*.'
+  if (j.hp < j.hpMax * BAL.vidaMinPct) {
+    const d = (j.ultimoDescanso || 0) + CACA.descansoMs - Date.now()
+    return `🩸 Você está muito ferido (${j.hp}/${j.hpMax})!\n` +
+      (d > 0 ? `Seu descanso volta em *${tempo(d)}*. Até lá use uma poção: *!usar pocao_vida*` : 'Use *!descansar* ou uma poção (*!usar pocao_vida*) antes de caçar.')
+  }
 
   j.ultimaCaca = Date.now()
-  const mon = sortearMonstro(j.nivel, j)
-  let dropsTxt = ''
   const eu = bonusSkill(j, { atk: j.ataque, def: j.defesa, agi: j.agilidade })
+  const mon = sortearMonstro(j.nivel, j, eu)
+  let dropsTxt = ''
+  const hpInicio = j.hp
 
   let rodadas = 0, causado = 0, sofrido = 0, crits = 0, esquivas = 0
   while (j.hp > 0 && mon.hp > 0 && rodadas < CACA.maxRodadas) {
@@ -169,30 +253,56 @@ export async function cmdCacar({ id }) {
   }
   if (j.hp < 0) j.hp = 0
 
-  let r = `⚔️ *CAÇADA!*\n${LINHA}\n${mon.emoji} Você enfrentou *${mon.nome}*${mon.elite ? " ☠️ *ELITE!*" : ""}\n` +
+  const tag = mon.elite ? ' ☠️ *ELITE!*' : mon.lendario ? ' 👑 *LENDÁRIO!*' : ''
+  let r = `⚔️ *CAÇADA!*\n${LINHA}\n${mon.emoji} *${mon.nome}*${tag}\n` +
     `🔁 ${rodadas} rodada(s) | 💥 Causou ${causado} | 🩸 Sofreu ${sofrido}\n` +
-    `${crits ? `🎯 ${crits} crítico(s)! ` : ''}${esquivas ? `💨 ${esquivas} esquiva(s)` : ''}\n${LINHA}\n`
+    `${crits ? `🎯 ${crits} crítico(s)  ` : ''}${esquivas ? `💨 ${esquivas} esquiva(s)` : ''}${crits || esquivas ? '\n' : ''}${LINHA}\n`
 
   if (mon.hp <= 0) {
-    j.xp += Math.round(mon.xp * multXp(j))
-    j.ouro += mon.ouro
+    // sequência de vitórias: +2% de ouro por vitória seguida, até +20%
+    j.sequencia = (j.sequencia || 0) + 1
+    const bonusSeq = Math.min(BAL.seqMax, j.sequencia - 1) * BAL.seqPorVitoria
+    const ouroSeq = Math.round(mon.ouro * bonusSeq)
+    const xpGanho = Math.round(mon.xp * multXp(j))
+    const est = registrarBestiario(j, mon)
+    // bônus da 1ª vez, com teto pra não virar fortuna nos níveis altos
+    const xpEstreia = est.novo ? Math.min(Math.round(mon.xp * BAL.estreiaXp), Math.floor(xpParaProximoNivel(j.nivel) * 0.05)) : 0
+    const ouroEstreia = est.novo ? Math.min(Math.round(mon.ouro * BAL.estreiaOuro), 500 + j.nivel * 50) : 0
+
+    j.xp += xpGanho + xpEstreia
+    j.ouro += mon.ouro + ouroSeq + ouroEstreia
     const antes = j.nivel
     const subiu = subirNiveis(j)
     dropsTxt = rolarDrops(j, mon.nome) + vitoriaHook(j, mon) + sortearItemClasse(j, mon)
-    r += `🏆 *VITÓRIA!*\n✨ +${mon.xp} XP | 💰 +${mon.ouro} ouro\n`
+    r += `🏆 *VITÓRIA!*\n✨ +${xpGanho} XP | 💰 +${mon.ouro} ouro\n`
+    if (ouroSeq > 0) r += `🔥 Sequência de ${j.sequencia} vitórias: +${ouroSeq} ouro (+${Math.round(bonusSeq * 100)}%)\n`
+    else if (j.sequencia >= 2) r += `🔥 Sequência: ${j.sequencia} vitórias\n`
+    if (est.novo) r += `📖 *Novo no Bestiário!* +${ouroEstreia} ouro | +${xpEstreia} XP\n`
     if (subiu > 0) {
       r += `\n🌟 *LEVEL UP!* Nível ${antes} ➜ *${j.nivel}*\n🎯 +${subiu * NIVEL.pontosPorNivel} pontos (use *!distribuir*)\n`
     }
   } else if (j.hp <= 0) {
-    const perda = Math.floor(j.ouro * (mon.elite ? 0.2 : 0.1))
+    const seqPerdida = j.sequencia || 0
+    j.sequencia = 0
+    let perda = 0
+    if (j.nivel > BAL.protecaoNivel) {
+      const pct = mon.elite ? BAL.perdaElitePct : BAL.perdaPct
+      const teto = j.nivel * BAL.perdaTetoPorNivel * (mon.elite ? 2 : 1)
+      perda = Math.min(Math.floor(j.ouro * pct), teto)
+    }
     j.ouro -= perda
     j.hp = Math.max(1, Math.floor(j.hpMax * 0.3))
-    r += `💀 *DERROTA!* Você desmaiou...\n💰 Perdeu ${perda} ouro\n❤️ Acordou com ${j.hp}/${j.hpMax} de vida\n`
+    r += `💀 *DERROTA!* Você desmaiou...\n` +
+      (perda > 0 ? `💰 Perdeu ${perda} ouro\n` : j.nivel <= BAL.protecaoNivel ? '🛡️ Proteção de iniciante: você não perdeu ouro\n' : '') +
+      (seqPerdida >= 3 ? `🔥 Sequência de ${seqPerdida} vitórias perdida\n` : '') +
+      `❤️ Acordou com ${j.hp}/${j.hpMax} de vida\n`
   } else {
-    r += `😮‍💨 *EMPATE!* O monstro fugiu (${mon.hp}/${mon.hpMax} de vida).\n`
+    r += `😮‍💨 *EMPATE!* O monstro fugiu (${Math.max(0, mon.hp)}/${mon.hpMax} de vida).\n`
   }
   r += dropsTxt
-  r += `❤️ Vida: ${j.hp}/${j.hpMax}\n${LINHA}\n⏳ Próxima caçada em ${tempo(CACA.intervaloMs)}`
+  r += `❤️ [${barra(j.hp, j.hpMax)}] ${j.hp}/${j.hpMax}\n`
+  if (j.hp > 0 && j.hp < j.hpMax * 0.4) r += `💡 Vida baixa! Use *!descansar* ou *!usar pocao_vida*\n`
+  r += `${LINHA}\n⏳ Próxima caçada em ${tempo(CACA.intervaloMs)}`
   await salvar()
   return r
 }
@@ -208,4 +318,10 @@ export async function cmdDescansar({ id }) {
   j.ultimoDescanso = Date.now()
   await salvar()
   return `🏕️ *DESCANSO*\n${LINHA}\n💖 Vida e mana totalmente recuperadas!\n❤️ ${j.hp}/${j.hpMax} | 🔵 ${j.mp}/${j.mpMax}\n⏳ Próximo descanso em ${tempo(CACA.descansoMs)}`
+}
+
+
+export function chanceCritico(agi) {
+  const a = Number.isFinite(agi) ? agi : 0
+  return Math.min(0.30, Math.max(0.04, 0.04 + a * 0.003))
 }

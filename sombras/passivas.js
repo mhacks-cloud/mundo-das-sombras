@@ -139,6 +139,27 @@ function ajustarPorArma(j, atk) {
   }
 }
 
+
+export function resumoNecromante(j) {
+  const pessoal = Number(j.inteligencia || 0)
+  const equipada = intEquipada(j)
+
+  const a = aplicarPassivaAtributos(j, {
+    atk: j.ataque,
+    def: j.defesa,
+    agi: j.agilidade
+  })
+
+  return [
+    '🧠 INT distribuída: ' + pessoal,
+    '💎 INT dos equipamentos: ' + equipada,
+    '✨ INT total: ' + (pessoal + equipada),
+    '🔮 Ataque efetivo: ' + a.atk,
+    '🛡️ Defesa efetiva: ' + a.def,
+    '(Sem bônus temporários de skill e pet)'
+  ].join('\n')
+}
+
 export async function cmdInt({ id }) {
   const j = buscarJogador(id)
   if (!j) return '⚠️ Você ainda não tem personagem. Crie o seu com: *!criar SeuNome*'
@@ -154,6 +175,7 @@ export async function cmdInt({ id }) {
     `🧠 *INTELIGÊNCIA*\n${L}\n` +
     `Pontos extras de INT: *${j.inteligencia || 0}*\n` +
     `Arma: ${arma}\n${L}\n` +
+    (j.classe === "necromante" ? resumoNecromante(j) + "\n" + L + "\n" : "") +
     `Gaste pontos com *!distribuir int 2*\n` +
     `Cajados e varinhas dão mais dano. Armas físicas valem pouco para a sua classe.`
   )
@@ -178,7 +200,7 @@ const ARMAS_CLASSE = {
 function fatorArma(j, chave) {
   const it = ITENS[chave]
   if (!it) return 1
-  if (it.classe && typeof it.classe === 'string') return it.classe === j.classe ? 1.2 : 0.5
+  if (it.classe && typeof it.classe === 'string') return it.classe === j.classe ? (it.fatorClasse || 1.2) : 0.5
   const t = _sem(chave + ' ' + (it.nome || ''))
   const re = ARMAS_CLASSE[j.classe]
   if (re && re.test(t)) return 1.2
@@ -206,7 +228,7 @@ function tierArmadura(chave) {
 function fatorArmadura(j, chave) {
   const it = ITENS[chave]
   if (!it) return 1
-  if (it.classe && typeof it.classe === 'string') return it.classe === j.classe ? 1.2 : 0.5
+  if (it.classe && typeof it.classe === 'string') return it.classe === j.classe ? (it.fatorClasse || 1.2) : 0.5
   const t = tierArmadura(chave)
   const pref = PREF_ARMADURA[j.classe]
   if (!t || !pref) return 1
@@ -238,7 +260,7 @@ const FAVORITOS = {
   sanguinario: ['foice, adaga, lâmina', 'média'],
   estigio: ['foice, cajado, cetro, lâmina', 'leve (manto)'],
   mago: ['cajado, varinha, cetro', 'leve (manto)'],
-  necromante: ['cajado, varinha, cetro', 'leve (manto)'],
+  necromante: ['cajado, varinha, cetro, grimório, bastão', 'leve (manto)'],
   bardo: ['lira, harpa, flauta, adaga, espada', 'leve (manto)']
 }
 
@@ -265,6 +287,14 @@ export async function cmdAfinidade({ id }) {
     `Armadura ideal: ${fav[1]}\n${L}\n` +
     `🗡️ Arma: ${linha('arma', fArma)}\n` +
     `🦺 Armadura: ${linha('armadura', fArm)}\n${L}\n` +
-    `Item fora da sua classe rende menos, mas não é bloqueado.`
+    (j.classe === 'necromante'
+      ? resumoNecromante(j) + '\n' + L + '\n' +
+        '🔮 Armas mágicas: 125% do bônus.\n' +
+        '⚔️ Armas físicas: 40% do bônus.\n' +
+        '🧥 Armaduras leves: 120%.\n' +
+        '🦺 Armaduras médias: 75%.\n' +
+        '🛡️ Armaduras pesadas: 50%.\n' +
+        'Equipamentos exclusivos de outras classes são bloqueados.'
+      : 'Item fora da sua classe rende menos, mas não é bloqueado.')
   )
 }

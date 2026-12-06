@@ -1,3 +1,5 @@
+import { gravarJSON } from './gravar_seguro.js'
+import { aplicarPassivaAtributos } from './passivas.js'
 import { multXp } from './xpbonus.js'
 import fs from 'fs'
 import { fileURLToPath } from 'url'
@@ -41,7 +43,7 @@ const LOOT = {
 
 let E = { horda: null, raid: null, proxHorda: 0, proxRaid: 0 }
 try { E = { ...E, ...JSON.parse(fs.readFileSync(ARQ, 'utf8')) } } catch {}
-const gravar = () => { try { fs.writeFileSync(ARQ, JSON.stringify(E)) } catch {} }
+const gravar = () => { try { gravarJSON(ARQ, E) } catch {} }
 
 const semPersonagem = `⚠️ Você ainda não tem personagem no *${NOME_JOGO}*.\nCrie o seu com: *!criar SeuNome*`
 const barra = (v, m) => { const c = Math.round((v / m) * 10); return '█'.repeat(c) + '░'.repeat(10 - c) }
@@ -139,7 +141,17 @@ async function atacar(tipo, id) {
   if (falta > 0) return `⏳ Espere ${Math.ceil(falta / 1000)}s pra agir de novo.`
   if ((j.hp || 0) < (j.hpMax || 1) * 0.25) return '🩸 Você está ferido demais! Use uma poção: *!usar pocao_vida*'
 
-  let dano = Math.floor(((j.ataque || 10) + (j.nivel || 1) * 3) * (0.8 + Math.random() * 0.7))
+
+  const ataqueHorda = j.classe === 'necromante'
+    ? aplicarPassivaAtributos(j, {
+        atk: j.ataque || 10,
+        def: j.defesa,
+        agi: j.agilidade
+      }).atk
+    : (j.ataque || 10)
+
+  let dano = Math.floor((ataqueHorda + (j.nivel || 1) * 3) * (0.8 + Math.random() * 0.7))
+
   const crit = Math.random() < 0.1
   if (crit) dano *= 2
   const perda = Math.max(1, Math.floor(j.hpMax * c.perda))

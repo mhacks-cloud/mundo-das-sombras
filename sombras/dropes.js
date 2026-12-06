@@ -13,6 +13,7 @@ import { registrarDropsAlto } from './drops_alto.js'
 import { registrarMonstrosAlto2 } from './monstros_alto2.js'
 import { registrarSetsDungeon } from './sets_dungeon.js'
 import { registrarSetsSquad } from './sets_squad.js'
+import { registrarDropsCacada } from './drops_cacada.js'
 
 const L = '━━━━━━━━━━━━━━━━━━'
 
@@ -91,20 +92,43 @@ export function rolarDrops(j, chave) {
   return ganhos.length ? `🎁 *Drop:* ${ganhos.join(', ')}\n` : ''
 }
 
+const semAcento = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+const POR_PAG = 25
+
 export async function cmdDrops({ id, args }) {
   if (!buscarJogador(id)) return `⚠️ Você ainda não tem personagem no *${NOME_JOGO}*.\nCrie o seu com: *!criar SeuNome*`
   const chaves = Object.keys(TABELA)
-  if (!args[0]) {
-    const lista = chaves.map((k, i) => `*${i + 1}.* ${ROTULOS[k] || k}`).join('\n')
-    return `🎁 *TABELA DE DROPS*\n${L}\n${lista}\n${L}\nVer detalhes: *!drops 1*`
+  const a0 = String(args[0] || '').toLowerCase()
+  // lista (com páginas): !drops | !drops pag 2
+  if (!a0 || a0 === 'pag' || a0 === 'p') {
+    const paginas = Math.ceil(chaves.length / POR_PAG)
+    const p = Math.min(paginas, Math.max(1, Number(args[1]) || 1))
+    const ini = (p - 1) * POR_PAG
+    const lista = chaves.slice(ini, ini + POR_PAG).map((k, i) => `*${ini + i + 1}.* ${ROTULOS[k] || k}`).join('\n')
+    return `🎁 *TABELA DE DROPS* (${p}/${paginas})\n${L}\n${lista}\n${L}\n` +
+      `Ver por número: *!drops 1*\nBuscar por nome: *!drops lobo*\n` +
+      (p < paginas ? `Próxima página: *!drops pag ${p + 1}*` : 'Fim da lista.')
   }
-  const k = chaves[Number(args[0]) - 1]
-  if (!k) return '⚠️ Número inválido. Veja a lista com *!drops*'
-  const linhas = TABELA[k].map(([item, qtd, ch]) => {
-    const it = ITENS[item]
-    return it ? `${it.emoji} ${it.nome}${qtd > 1 ? ` x${qtd}` : ''}\n   🎲 ${pct(ch)}` : null
-  }).filter(Boolean)
-  return `🎁 *DROPS: ${ROTULOS[k] || k}*\n${L}\n${linhas.join('\n')}\n${L}\nEquipamentos que você já tem não dropam de novo.`
+  // por número ou por nome
+  let k = /^\d+$/.test(a0) ? chaves[Number(a0) - 1] : null
+  if (!k) {
+    const busca = semAcento(args.join(' '))
+    const achados = chaves.filter((c) => semAcento(ROTULOS[c] || c).includes(busca))
+    if (achados.length > 1) {
+      return `🔎 Achei ${achados.length} monstros:\n${achados.slice(0, 12).map((c) => `• ${ROTULOS[c] || c}`).join('\n')}\n${L}\nSeja mais específico: *!drops nome completo*`
+    }
+    k = achados[0]
+  }
+  if (!k) return '⚠️ Não achei esse monstro. Veja a lista com *!drops*'
+  const linhas = TABELA[k].map(([item, qtd, ch]) => ({ it: ITENS[item], qtd, ch })).filter((x) => x.it)
+  const ehEq = (x) => x.it.tipo !== 'consumivel' && x.it.tipo !== 'material'
+  const fmt = (x) => `${x.it.emoji} ${x.it.nome}${x.qtd > 1 ? ` x${x.qtd}` : ''} — ${pct(x.ch)}`
+  const eq = linhas.filter(ehEq).sort((a, b) => a.ch - b.ch).map(fmt)
+  const co = linhas.filter((x) => !ehEq(x)).sort((a, b) => b.ch - a.ch).map(fmt)
+  return `🎁 *DROPS: ${ROTULOS[k] || k}*\n${L}\n` +
+    (eq.length ? `⚔️ *Equipamentos*\n${eq.join('\n')}\n\n` : '') +
+    (co.length ? `🧪 *Consumíveis e materiais*\n${co.join('\n')}\n` : '') +
+    `${L}\nEquipamentos que você já tem não dropam de novo.\n🍀 Quanto mais caçadas sem equipamento, maior a chance (até 6x).`
 }
 
 registrarDropsEquip(ITENS, TABELA)
@@ -117,3 +141,4 @@ registrarDropsAlto(ITENS, TABELA)
 registrarMonstrosAlto2(TABELA, ITENS)
 registrarSetsDungeon(ITENS, TABELA)
 registrarSetsSquad(ITENS)
+registrarDropsCacada(ITENS, TABELA)

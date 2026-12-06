@@ -1,8 +1,10 @@
+import { gravarJSON } from './gravar_seguro.js'
 // COMANDOS EXTRAS DE ADMIN (etapa 1): !backup, !jogadores, !ver
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { ehAdmin } from './admin.js'
+import { calcularPoder } from './poder.js'
 import { todosJogadores, salvar } from './banco.js'
 import { ITENS } from './loja.js'
 
@@ -10,8 +12,7 @@ const RAIZ = fileURLToPath(new URL('../', import.meta.url))
 const L = '——————————————'
 const negado = () => '⛔ Só administradores podem usar isso.'
 
-const poder = (j) =>
-  Math.round((j.ataque || 0) * 2 + (j.defesa || 0) * 1.5 + (j.agilidade || 0) + (j.hpMax || 0) / 5 + (j.mpMax || 0) / 10)
+const poder = (j) => calcularPoder(j)
 
 const mais = (j, s) => {
   const n = j.aprimoro && j.aprimoro[s] && Array.isArray(j.aprimoro[s].inc) ? j.aprimoro[s].inc.length : 0
@@ -214,7 +215,7 @@ export async function cmdManutencao({ id, args }) {
   }
   manutencao = a === 'on'
   try {
-    fs.writeFileSync(ARQ_MANUT, JSON.stringify({ ligada: manutencao }))
+    gravarJSON(ARQ_MANUT, { ligada: manutencao })
   } catch (e) {
     console.log('[manutencao] erro ao salvar', e)
   }

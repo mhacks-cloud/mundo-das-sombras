@@ -1,3 +1,4 @@
+import { gravarJSON } from './gravar_seguro.js'
 import fs from 'fs'
 import { fileURLToPath } from 'url'
 import { buscarJogador, todosJogadores, salvar } from './banco.js'
@@ -5,7 +6,7 @@ import { buscarJogador, todosJogadores, salvar } from './banco.js'
 const ARQ = fileURLToPath(new URL('./estado_social.json', import.meta.url))
 let S = { pedidos: {}, convites: {}, grupos: [] }
 try { S = { ...S, ...JSON.parse(fs.readFileSync(ARQ, 'utf8')) } } catch {}
-const gravar = () => { try { fs.writeFileSync(ARQ, JSON.stringify(S)) } catch {} }
+const gravar = () => { try { gravarJSON(ARQ, S) } catch {} }
 const L = '---------------'
 const VALID = 5 * 60000
 const MAXG = 4

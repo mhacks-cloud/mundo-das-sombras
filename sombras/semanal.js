@@ -1,3 +1,4 @@
+import { gravarJSON } from './gravar_seguro.js'
 import fs from 'fs'
 import { fileURLToPath } from 'url'
 import * as banco from './banco.js'
@@ -5,7 +6,7 @@ import * as banco from './banco.js'
 const ARQ = fileURLToPath(new URL('./semanal.json', import.meta.url))
 let S = { chave: '', base: {} }
 try { S = { ...S, ...JSON.parse(fs.readFileSync(ARQ, 'utf8')) } } catch {}
-const gravar = () => { try { fs.writeFileSync(ARQ, JSON.stringify(S)) } catch {} }
+const gravar = () => { try { gravarJSON(ARQ, S) } catch {} }
 
 const PREMIOS = [5000, 3000, 1500]
 const MEDALHAS = ['🥇', '🥈', '🥉']

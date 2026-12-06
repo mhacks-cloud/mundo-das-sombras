@@ -1,3 +1,4 @@
+import { gravarJSON } from './gravar_seguro.js'
 // !squad criar | entrar Nome | sair | ver
 import fs from 'fs'
 import path from 'path'
@@ -32,7 +33,7 @@ function ler() {
 
 function gravar(d) {
   fs.mkdirSync(path.dirname(ARQ), { recursive: true })
-  fs.writeFileSync(ARQ, JSON.stringify(d, null, 2))
+  gravarJSON(ARQ, d, 2)
 }
 
 function achar(d, id) {

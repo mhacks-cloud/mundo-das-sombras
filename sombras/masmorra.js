@@ -1,3 +1,4 @@
+import { gravarJSON } from './gravar_seguro.js'
 import { criarMedidor, fecharEstagio, relatorioFinal } from './relatorio_squad.js'
 // MASMORRA MISTERIOSA: gerada sozinha, monstros escalam pelo nível de quem entra
 // !masmorra | !masmorra entrar | !masmorraagora [rank] (admin)
@@ -91,7 +92,7 @@ function ler() {
 
 function gravar(d) {
   fs.mkdirSync(path.dirname(ARQ), { recursive: true })
-  fs.writeFileSync(ARQ, JSON.stringify(d, null, 2))
+  gravarJSON(ARQ, d, 2)
 }
 
 const rankPorId = (id) => RANKS.find((r) => r.id === id) || RANKS[0]

@@ -1,3 +1,4 @@
+import { gravarJSON } from './gravar_seguro.js'
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -7,7 +8,7 @@ import { ITENS } from './loja.js'
 const ARQ = path.join(path.dirname(fileURLToPath(import.meta.url)), 'mercado.json')
 let M = { prox: 1, lista: [] }
 try { M = JSON.parse(fs.readFileSync(ARQ, 'utf8')) } catch {}
-const gravar = () => { try { fs.writeFileSync(ARQ, JSON.stringify(M)) } catch {} }
+const gravar = () => { try { gravarJSON(ARQ, M) } catch {} }
 
 const TAXA = 0.05
 const MAX_POR_JOGADOR = 5

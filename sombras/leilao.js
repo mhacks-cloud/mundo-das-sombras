@@ -1,3 +1,4 @@
+import { gravarJSON } from './gravar_seguro.js'
 import fs from 'fs'
 import { fileURLToPath } from 'url'
 import { buscarJogador, salvar } from './banco.js'
@@ -18,7 +19,7 @@ const HORAS_MAX = 24
 
 let E = { prox: 1, lista: [], hist: [] }
 try { E = { ...E, ...JSON.parse(fs.readFileSync(ARQ, 'utf8')) } } catch {}
-const gravar = () => { try { fs.writeFileSync(ARQ, JSON.stringify(E)) } catch {} }
+const gravar = () => { try { gravarJSON(ARQ, E) } catch {} }
 
 const semPersonagem = `⚠️ Você ainda não tem personagem no *${NOME_JOGO}*.\nCrie o seu com: *!criar SeuNome*`
 const semAcento = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()

@@ -1,3 +1,4 @@
+import { gravarJSON } from './gravar_seguro.js'
 import fs from 'fs'
 import { fileURLToPath } from 'url'
 import { verificar } from './horda.js'
@@ -33,7 +34,7 @@ export function anuncios(sock, jid, texto) {
       const cmd = String(texto || '').trim().split(/\s+/)[0].toLowerCase()
       if (CMDS.includes(cmd) && !grupos.includes(jid)) {
         grupos.push(jid)
-        fs.writeFileSync(ARQ, JSON.stringify(grupos))
+        gravarJSON(ARQ, grupos)
       }
     }
     if (!iniciado) {

@@ -1,3 +1,4 @@
+import { gravarJSON } from './gravar_seguro.js'
 // TEMPORADAS E RANKING: !rank [nivel|xp|torre|masmorra] | !temporada | !temporadafim (admin)
 import fs from 'fs'
 import path from 'path'
@@ -51,7 +52,7 @@ function lerJson(arq, padrao) {
 
 function gravar(d) {
   fs.mkdirSync(path.dirname(ARQ), { recursive: true })
-  fs.writeFileSync(ARQ, JSON.stringify(d, null, 2))
+  gravarJSON(ARQ, d, 2)
 }
 
 const placar = () => lerJson(ARQ_MAS, {}).placar || {}

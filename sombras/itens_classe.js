@@ -5,12 +5,14 @@ import { buscarJogador } from './banco.js'
 
 const TESTE = process.env.CLASSE_TESTE === '1'
 const L = '━━━━━━━━━━━━━━'
-const FAIXAS = [15, 25, 35]
+const FAIXAS = [15, 25, 35, 50, 70] // 50 e 70: endgame (só dropam pra jogadores desse nível)
 // números de equilíbrio (palpites): bônus de arma, de armadura, preço e chance de drop
-const BONUS_ARMA = { 15: 36, 25: 62, 35: 92 }
-const BONUS_ARM = { 15: 26, 25: 44, 35: 72 }
-const PRECO = { 15: 3000, 25: 9000, 35: 25000 }
-const CHANCE = { 15: 0.03, 25: 0.025, 35: 0.02 }
+const BONUS_ARMA = { 15: 36, 25: 62, 35: 92, 50: 190, 70: 260 }
+const BONUS_ARM = { 15: 26, 25: 44, 35: 72, 50: 150, 70: 230 }
+const PRECO = { 15: 3000, 25: 9000, 35: 25000, 50: 60000, 70: 150000 }
+const CHANCE = { 15: 0.03, 25: 0.025, 35: 0.02, 50: 0.015, 70: 0.01 }
+// bônus extra de quem usa o item da própria classe (padrão 1.2 = +20%)
+const FATOR_CLASSE = { 50: 1.3, 70: 1.4 }
 
 const DADOS = {
   guerreiro: { nome: 'Guerreiro', palavra: 'espada', ea: '⚔️', ed: '🛡️',
@@ -51,6 +53,30 @@ const DADOS = {
     armaduras: ['Traje do Menestrel', 'Traje dos Mil Ecos', 'Traje do Mestre Cantor'] },
 }
 
+// Nomes das faixas 50 e 70: [faixa 50, faixa 70]
+const SUFIXOS_ALTO = {
+  guerreiro: ['do Rei Caído', 'do Deus da Guerra'],
+  mago: ['do Vazio Estelar', 'do Criador de Mundos'],
+  assassino: ['da Lua Negra', 'do Ceifador Silencioso'],
+  arqueiro: ['do Caçador Celeste', 'da Estrela Cadente'],
+  paladino: ['do Alvorecer Divino', 'dos Serafins'],
+  ceifador: ['da Colheita Final', 'do Fim dos Tempos'],
+  gladiador: ['do Rei do Coliseu', 'dos Imortais'],
+  estigio: ['do Abismo Negro', 'do Rio dos Mortos'],
+  laminasgemeas: ['da Tormenta Dupla', 'do Dragão Gêmeo'],
+  sanguinario: ['do Rei Carmesim', 'do Oceano de Sangue'],
+  necromante: ['do Lich Ancestral', 'do Senhor da Morte'],
+  bardo: ['do Mestre das Eras', 'da Canção Eterna'],
+}
+for (const [c, d] of Object.entries(DADOS)) {
+  const sf = SUFIXOS_ALTO[c]
+  if (!sf || d.armas.length !== 3) continue
+  const nA = d.armas[0].split(' ')[0]
+  const nD = d.armaduras[0].split(' ')[0]
+  d.armas.push(`${nA} ${sf[0]}`, `${nA} ${sf[1]}`)
+  d.armaduras.push(`${nD} ${sf[0]}`, `${nD} ${sf[1]}`)
+}
+
 const chaveArma = (c, f) => DADOS[c].palavra + '_' + c + '_' + f
 const chaveArm = (c, f) => 'armadura_' + c + '_' + f
 
@@ -59,12 +85,36 @@ for (const [c, d] of Object.entries(DADOS)) {
     const ka = chaveArma(c, f)
     const kd = chaveArm(c, f)
     if (!ITENS[ka]) {
-      ITENS[ka] = { nome: d.armas[i], emoji: d.ea, tipo: 'arma', bonus: BONUS_ARMA[f], preco: PRECO[f], nivel: f, exclusivo: true, classe: c, classeNome: d.nome }
+      ITENS[ka] = { nome: d.armas[i], emoji: d.ea, tipo: 'arma', bonus: BONUS_ARMA[f], preco: PRECO[f], nivel: f, exclusivo: true, classe: c, classeNome: d.nome, ...(FATOR_CLASSE[f] ? { fatorClasse: FATOR_CLASSE[f] } : {}) }
     }
     if (!ITENS[kd]) {
-      ITENS[kd] = { nome: d.armaduras[i], emoji: d.ed, tipo: 'armadura', bonus: BONUS_ARM[f], preco: PRECO[f], nivel: f, exclusivo: true, classe: c, classeNome: d.nome }
+      ITENS[kd] = { nome: d.armaduras[i], emoji: d.ed, tipo: 'armadura', bonus: BONUS_ARM[f], preco: PRECO[f], nivel: f, exclusivo: true, classe: c, classeNome: d.nome, ...(FATOR_CLASSE[f] ? { fatorClasse: FATOR_CLASSE[f] } : {}) }
     }
   })
+}
+
+
+const INT_NECRO = {
+  15: { arma: 8, armadura: 5 },
+  25: { arma: 14, armadura: 9 },
+  35: { arma: 20, armadura: 14 },
+  50: { arma: 30, armadura: 22 },
+  70: { arma: 42, armadura: 32 }
+}
+
+for (const [nivel, v] of Object.entries(INT_NECRO)) {
+  const a = ITENS['varinha_necromante_' + nivel]
+  const m = ITENS['armadura_necromante_' + nivel]
+
+  if (!a || !m) {
+    throw Error('Equipamento do Necromante ausente: ' + nivel)
+  }
+
+  // Mantém ATQ e DEF existentes.
+  // A INT é calculada dinamicamente.
+  a.int ??= v.arma
+  a.magica = true
+  m.int ??= v.armadura
 }
 
 function tem(j, k) {
@@ -77,14 +127,25 @@ export function sortearItemClasse(j, mon) {
     if (!j || !DADOS[j.classe]) return ''
     const mn = Number(mon && mon.minNivel)
     if (!Number.isFinite(mn)) return ''
-    const faixa = mn >= 30 ? 35 : mn >= 20 ? 25 : mn >= 10 ? 15 : 0
-    if (!faixa) return ''
-    let chance = CHANCE[faixa] * (mon.elite ? 2 : 1)
-    if (TESTE) chance = 1
-    if (Math.random() >= chance) return ''
+    const base = mn >= 30 ? 35 : mn >= 20 ? 25 : mn >= 10 ? 15 : 0
+    if (!base) return ''
+    // jogadores de nível alto também rolam as faixas 50 e 70 nos monstros de topo
+    const faixas = [base]
+    if (base === 35) {
+      if ((j.nivel || 0) >= 50) faixas.unshift(50)
+      if ((j.nivel || 0) >= 70) faixas.unshift(70)
+    }
     j.inventario ??= {}
-    const livres = [chaveArma(j.classe, faixa), chaveArm(j.classe, faixa)].filter((k) => !tem(j, k))
-    if (!livres.length) return ''
+    let faixa = 0
+    let livres = []
+    for (const f of faixas) {
+      const l = [chaveArma(j.classe, f), chaveArm(j.classe, f)].filter((k) => !tem(j, k))
+      if (!l.length) continue
+      let chance = CHANCE[f] * (mon.elite ? 2 : 1)
+      if (TESTE) chance = 1
+      if (Math.random() < chance) { faixa = f; livres = l; break }
+    }
+    if (!faixa) return ''
     const k = livres[Math.floor(Math.random() * livres.length)]
     const it = ITENS[k]
     if (!it) return ''
@@ -101,6 +162,49 @@ export async function cmdItensClasse({ id }) {
   if (!j) return '⚠️ Você ainda não tem personagem.'
   const d = DADOS[j.classe]
   if (!d) return '⚠️ Você ainda não tem uma classe com itens cadastrados.'
+
+  if (j.classe === 'necromante') {
+    const inventario = j.inventario || {}
+    const equip = Object.values(j.equip || {})
+
+    const itens = Object.entries(ITENS)
+      .filter(([k,it]) =>
+        it.classe === 'necromante' &&
+        !it.raridade &&
+        ['arma','armadura'].includes(it.tipo)
+      )
+      .sort((a,b) => a[1].nivel - b[1].nivel)
+
+    const linhas = itens.map(([k,it]) => {
+      const ativo = equip.includes(k)
+      const possui = (inventario[k] || 0) > 0
+      const marca = ativo ? ' ✅ Equipado' :
+        possui ? ' 📦 Possui' : ''
+
+      return [
+        it.emoji + ' *' + it.nome + '*' + marca,
+        '⭐ Nv ' + it.nivel,
+        '+' + it.bonus +
+          (it.tipo === 'arma' ? ' ATQ' : ' DEF') +
+          (it.int ? ' | 🧠 +' + it.int + ' INT' : ''),
+        it.exclusivo ? '🎁 Obtido por drops' :
+          '💰 Loja: ' + it.preco + ' ouro',
+        'ID: ' + k
+      ].join('\n')
+    })
+
+    return [
+      '💀 *EQUIPAMENTOS DO NECROMANTE*',
+      L,
+      linhas.join('\n\n'),
+      L,
+      '🔮 Armas mágicas: 125% do bônus.',
+      '🧥 Mantos: 120% da defesa.',
+      'Use *!afinidade* para conferir seu equipamento.',
+      'Use *!int* para conferir sua inteligência.'
+    ].join('\n')
+  }
+
   j.inventario ??= {}
   j.equip ??= {}
   const blocos = FAIXAS.map((f, i) => {
@@ -108,7 +212,7 @@ export async function cmdItensClasse({ id }) {
     const r = ITENS[chaveArm(j.classe, f)]
     const marca = (k) => (tem(j, k) ? ' ✅' : '')
     return (
-      '*Faixa Nv ' + f + '* (monstros de nível ' + (f - 5) + '+)\n' +
+      '*Faixa Nv ' + f + '* (' + (f >= 50 ? 'monstros de topo, você nível ' + f + '+' : 'monstros de nível ' + (f - 5) + '+') + ')\n' +
       a.emoji + ' ' + a.nome + ' +' + a.bonus + ' ATQ' + marca(chaveArma(j.classe, f)) + '\n' +
       r.emoji + ' ' + r.nome + ' +' + r.bonus + ' DEF' + marca(chaveArm(j.classe, f))
     )
@@ -116,6 +220,6 @@ export async function cmdItensClasse({ id }) {
   return (
     '🎒 *ITENS DE CLASSE: ' + d.nome.toUpperCase() + '*\n' + L + '\n' +
     blocos.join('\n\n') + '\n' + L + '\n' +
-    'Só a sua classe equipa e rende +20%. Caem no *!cacar*, de monstros do nível da faixa em diante (elites dropam mais).'
+    'Só a sua classe equipa e rende +20% (faixa 50: +30%, faixa 70: +40%). Caem no *!cacar*, de monstros do nível da faixa em diante (elites dropam mais). As faixas 50 e 70 só dropam pra jogadores de nível 50 e 70 em monstros de topo.'
   )
 }

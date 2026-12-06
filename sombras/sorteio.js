@@ -1,3 +1,4 @@
+import { gravarJSON } from './gravar_seguro.js'
 import fs from 'fs'
 import { fileURLToPath } from 'url'
 import { buscarJogador, salvar } from './banco.js'
@@ -7,7 +8,7 @@ import { ITENS } from './loja.js'
 const ARQ = fileURLToPath(new URL('./estado_sorteio.json', import.meta.url))
 let S = { ativo: false }
 try { S = JSON.parse(fs.readFileSync(ARQ, 'utf8')) } catch {}
-const gravar = () => { try { fs.writeFileSync(ARQ, JSON.stringify(S)) } catch {} }
+const gravar = () => { try { gravarJSON(ARQ, S) } catch {} }
 const L = '---------------'
 const DIA = 86400000
 const dur = (t) => { const m = /^(\d+)(d|h|m)?$/i.exec(String(t || '')); if (!m) return 0; const u = (m[2] || 'm').toLowerCase(); return parseInt(m[1]) * (u === 'd' ? 86400000 : u === 'h' ? 3600000 : 60000) }

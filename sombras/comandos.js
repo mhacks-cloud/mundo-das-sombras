@@ -29,7 +29,7 @@ const PAGINAS = [
       '┣ *!missoes*\n┃   Missões do dia. Use *!missoes coletar* pra pegar',
       '┣ *!evento*\n┃   Janelas de bônus (7h, 12h e 19h). *!evento coletar*',
       '┣ *!skill* / *!skill N*\n┃   Habilidades que gastam mana e dão bônus por 10 min',
-      '┣ *!evoluir*\n┃   Evolui sua classe nos níveis 10 e 20',
+      '┣ *!evoluir*\n┃   Evolui sua classe nos níveis 10, 20, 35, 50, 65, 80 e 100',
       '┗ *!pet*\n    Adota e treina um pet com bônus fixo',
     ],
   },
@@ -42,7 +42,8 @@ const PAGINAS = [
       '┣ *!torre*\n┃   Sobe 1 andar da torre infinita (a cada 3 min)',
       '┣ *!torretop*\n┃   Ranking de quem chegou mais alto',
       '┣ *!descansar*\n┃   Recupera vida e mana (a cada 10 min)',
-      '┗ *!drops*\n    Veja o que cada monstro dropa e a chance',
+      '┣ *!drops*\n┃   O que cada monstro dropa. Busque pelo nome: *!drops lobo*',
+      '┗ *!bestiario*\n    Monstros que você já derrotou (a 1ª vitória dá bônus)',
     ],
   },
   {

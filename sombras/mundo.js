@@ -1,3 +1,4 @@
+import { gravarJSON } from './gravar_seguro.js'
 import fs from 'fs'
 import { fileURLToPath } from 'url'
 import { buscarJogador, salvar } from './banco.js'
@@ -37,7 +38,7 @@ let E = { evento: null, proxEvento: 0, procurado: null, proxProcurado: 0 }
 try { E = { ...E, ...JSON.parse(fs.readFileSync(ARQ, 'utf8')) } } catch {}
 if (!E.proxEvento) E.proxEvento = Date.now() + 10 * MIN
 if (!E.proxProcurado) E.proxProcurado = Date.now() + 20 * MIN
-const gravar = () => { try { fs.writeFileSync(ARQ, JSON.stringify(E)) } catch {} }
+const gravar = () => { try { gravarJSON(ARQ, E) } catch {} }
 
 function subir(j) {
   let s = 0
