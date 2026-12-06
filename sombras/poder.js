@@ -1,3 +1,4 @@
+import { aplicarPassivaAtributos } from './passivas.js'
 // PODER / FC (Força de Combate) e ATRIBUTOS ESPECIAIS DE ARMA
 // - FC = fórmula dos atributos + bônus de raridade dos equipamentos usados.
 // - Arma Lendária, Mítica ou Divina ganha um atributo próprio que vale em TODOS os combates
@@ -38,11 +39,9 @@ export function fcEquipamentos(j) {
 }
 
 export function calcularPoder(j) {
-  return (
-    Math.round(
-      (j.ataque || 0) * 2 + (j.defesa || 0) * 1.5 + (j.agilidade || 0) + (j.hpMax || 0) / 5 + (j.mpMax || 0) / 10
-    ) + fcEquipamentos(j)
-  )
+  const base={atk:j.ataque||0,def:j.defesa||0,agi:j.agilidade||0}
+  const a=j.classe==='necromante'?aplicarPassivaAtributos(j,base):base
+  return Math.round(a.atk*2+a.def*1.5+a.agi+(j.hpMax||0)/5+(j.mpMax||0)/10)+fcEquipamentos(j)
 }
 
 // atributo especial de uma arma (ou null). Cada arma tem sempre o mesmo atributo.

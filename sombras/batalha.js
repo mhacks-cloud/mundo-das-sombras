@@ -1,3 +1,4 @@
+import { MONSTROS_V2 } from './v2_conteudo.js'
 import { multXp } from './xpbonus.js'
 // MUNDO DAS SOMBRAS - CACAR MONSTROS E DESCANSAR
 import { buscarJogador, salvar } from './banco.js'
@@ -15,7 +16,7 @@ import { registrarBestiario, definirCatalogo } from './bestiario.js'
 const LINHA = '━━━━━━━━━━━━━━━━━━'
 const CACA = { intervaloMs: 2 * 60 * 1000, descansoMs: 10 * 60 * 1000, maxRodadas: 25 }
 
-const MONSTROS = [
+export const MONSTROS = [
   { nome: 'Slime Sombrio',       emoji: '🟣', minNivel: 1,  hp: 30,  atk: 8,  def: 2,  agi: 4,  xp: 20,  ouro: 8 },
   { nome: 'Lobo das Trevas',     emoji: '🐺', minNivel: 1,  hp: 45,  atk: 11, def: 4,  agi: 9,  xp: 30,  ouro: 12 },
   { nome: 'Esqueleto Guerreiro', emoji: '💀', minNivel: 3,  hp: 70,  atk: 16, def: 8,  agi: 6,  xp: 50,  ouro: 20 },
@@ -48,7 +49,7 @@ const BAL = {
   estreiaXp: 1, // ...e xp extra = xp do monstro x isto
 }
 
-const MONSTROS_NOVOS = [
+export const MONSTROS_NOVOS = [
   { nome: 'Goblin Ladrão',        emoji: '👺', minNivel: 2,  hp: 50,   atk: 13,  def: 5,  agi: 14, xp: 30,   ouro: 15 },
   { nome: 'Aranha Venenosa',      emoji: '🕷️', minNivel: 4,  hp: 80,   atk: 19,  def: 8,  agi: 16, xp: 50,   ouro: 22 },
   { nome: 'Morcego Sanguinário',  emoji: '🦇', minNivel: 6,  hp: 100,  atk: 24,  def: 10, agi: 20, xp: 70,   ouro: 28 },
@@ -64,7 +65,7 @@ const MONSTROS_NOVOS = [
   { nome: 'Titã de Gelo',         emoji: '🧊', minNivel: 26, hp: 1200, atk: 115, def: 65, agi: 12, xp: 1400, ouro: 650 },
 ]
 
-const CATALOGO = [...MONSTROS, ...MONSTROS_NOVOS, ...MONSTROS_EXTRA, ...MONSTROS_ALTO, ...MONSTROS_ALTO2]
+const CATALOGO = [...MONSTROS, ...MONSTROS_NOVOS, ...MONSTROS_EXTRA, ...MONSTROS_ALTO, ...MONSTROS_ALTO2, ...MONSTROS_V2]
 definirCatalogo(CATALOGO)
 
 const ELITES = [
@@ -214,7 +215,7 @@ const barra = (v, max, n = 10) => {
   return '█'.repeat(c) + '░'.repeat(n - c)
 }
 
-export async function cmdCacar({ id }) {
+export async function cmdCacar({ id, mdsV1Capturar }) {
   const j = buscarJogador(id)
   if (!j) return semPersonagem()
 
@@ -258,6 +259,7 @@ export async function cmdCacar({ id }) {
     `🔁 ${rodadas} rodada(s) | 💥 Causou ${causado} | 🩸 Sofreu ${sofrido}\n` +
     `${crits ? `🎯 ${crits} crítico(s)  ` : ''}${esquivas ? `💨 ${esquivas} esquiva(s)` : ''}${crits || esquivas ? '\n' : ''}${LINHA}\n`
 
+  let xpV1 = 0, ouroV1 = 0
   if (mon.hp <= 0) {
     // sequência de vitórias: +2% de ouro por vitória seguida, até +20%
     j.sequencia = (j.sequencia || 0) + 1
@@ -269,6 +271,8 @@ export async function cmdCacar({ id }) {
     const xpEstreia = est.novo ? Math.min(Math.round(mon.xp * BAL.estreiaXp), Math.floor(xpParaProximoNivel(j.nivel) * 0.05)) : 0
     const ouroEstreia = est.novo ? Math.min(Math.round(mon.ouro * BAL.estreiaOuro), 500 + j.nivel * 50) : 0
 
+    xpV1 = xpGanho
+    ouroV1 = mon.ouro
     j.xp += xpGanho + xpEstreia
     j.ouro += mon.ouro + ouroSeq + ouroEstreia
     const antes = j.nivel
@@ -304,6 +308,10 @@ export async function cmdCacar({ id }) {
   if (j.hp > 0 && j.hp < j.hpMax * 0.4) r += `💡 Vida baixa! Use *!descansar* ou *!usar pocao_vida*\n`
   r += `${LINHA}\n⏳ Próxima caçada em ${tempo(CACA.intervaloMs)}`
   await salvar()
+  if (typeof mdsV1Capturar === 'function') {
+    mdsV1Capturar({ nome: mon.nome, emoji: mon.emoji || '', vitoria: mon.hp <= 0,
+      elite: Boolean(mon.elite), lendario: Boolean(mon.lendario), xp: xpV1, ouro: ouroV1, criticos: crits })
+  }
   return r
 }
 

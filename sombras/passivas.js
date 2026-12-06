@@ -218,6 +218,7 @@ const PREF_ARMADURA = {
 function tierArmadura(chave) {
   const it = ITENS[chave]
   if (!it) return 0
+  if (it.peso === 3 && /^armadura_v2_/.test(chave)) return 3
   const t = _sem(chave + ' ' + (it.nome || ''))
   if (/manto|tunica|espectral|vazio/.test(t)) return 1
   if (/peitoral|placas|obsidiana|dracon|egide|couraca|escudo|titan/.test(t)) return 3

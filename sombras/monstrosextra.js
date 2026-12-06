@@ -11,7 +11,7 @@ export const MONSTROS_EXTRA = [
 ]
 
 // lendarios: 4% de chance de aparecer no lugar do monstro normal
-const LENDARIOS = [
+export const LENDARIOS = [
   { nome: 'Fenrir, o Devorador [LENDÁRIO]', emoji: '🐺', minNivel: 8,  hp: 450,  atk: 40,  def: 22, agi: 18, xp: 600,  ouro: 300 },
   { nome: 'Ignis, Fênix Ancestral [LENDÁRIO]', emoji: '🔥', minNivel: 12, hp: 700,  atk: 58,  def: 30, agi: 22, xp: 1000, ouro: 500 },
   { nome: 'Nyx, Rainha das Sombras [LENDÁRIO]', emoji: '🌑', minNivel: 18, hp: 1100, atk: 80,  def: 42, agi: 28, xp: 1800, ouro: 900 },

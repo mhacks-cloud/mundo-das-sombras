@@ -1,3 +1,4 @@
+import { registrarDropsV2 } from './v2_conteudo.js'
 import { buscarJogador } from './banco.js'
 import { NOME_JOGO } from './config.js'
 import { ITENS } from './loja.js'
@@ -142,3 +143,5 @@ registrarMonstrosAlto2(TABELA, ITENS)
 registrarSetsDungeon(ITENS, TABELA)
 registrarSetsSquad(ITENS)
 registrarDropsCacada(ITENS, TABELA)
+
+registrarDropsV2(ITENS, TABELA)

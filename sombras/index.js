@@ -1,3 +1,5 @@
+import { instalarV2 } from './v2_loader.js'
+import { instalarV1 } from './v1_loader.js'
 import {comandosExp,registrarItens,iniciarBackupExp} from './expansao_mds.js';
 import { cmdInventarioVisual } from './cartao_inventario.js'
 import { cmdAnunciar, cmdMercado, cmdComprarMercado, cmdCancelarAnuncio, cmdVerAnuncio } from './mercado.js'
@@ -242,6 +244,15 @@ async function aplicarTrocaClasse(j, chave) {
     j.equip.arma = null
     j.inventario[arma] = (j.inventario[arma] || 0) + 1
     aviso = '\n🎒 ' + itArma.nome + ' voltou para a mochila (era da classe antiga).'
+  }
+  // MDS V2: armadura exclusiva
+  const armV2 = j.equip?.armadura
+  const itArmV2 = armV2 && ITENS[armV2]
+  if (itArmV2?.classe && itArmV2.classe !== chave) {
+    j.defesa -= itArmV2.bonus
+    j.equip.armadura = null
+    j.inventario[armV2] = (j.inventario[armV2] || 0) + 1
+    aviso += '\n🎒 ' + itArmV2.nome + ' voltou para a mochila (classe antiga).'
   }
   j.inventario.cartao_troca_classe -= 1
   if (j.inventario.cartao_troca_classe <= 0) delete j.inventario.cartao_troca_classe
@@ -660,3 +671,6 @@ COMANDOS['!sets'] = cmdSets
 
 registrarItens();
 iniciarBackupExp();
+
+instalarV1(COMANDOS)
+instalarV2(COMANDOS)

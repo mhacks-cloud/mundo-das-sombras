@@ -147,6 +147,8 @@ const PAGINAS = [
   },
 ]
 
+PAGINAS.push(...[{"chaves":["mds","v1","mdsv1","painel","contratos","marcos","gloria","alquimia"],"titulo":"✨ MDS V2.0","linhas":["!mds — Central dos novos sistemas","!painel — Resumo do herói","!contratos — Missões diárias; !contratos coletar","!marcos — Marcos e recompensas do bestiário","!gloria — Bênçãos permanentes","!alquimia e !elixir — Elixires","!rankings e !poder — Salão da fama e poder","!versao — Versão atual"]},{"chaves":["banco","pagar","economia"],"titulo":"🏦 BANCO E ECONOMIA","linhas":["!banco — Saldo e juros de ouro virtual","!banco depositar N e !banco sacar N","!pagar Nome valor — Transferência de ouro virtual; taxa descontada do envio"]},{"chaves":["v2","montaria","montarias","estabulo","forjar","reinos"],"titulo":"🐎 REINOS E MONTARIAS","linhas":["!reinos — os quatro reinos (nível 61 a 100)","!montaria — lista, loja, comprar, domar, montar, desmontar, alimentar","!forjar — equipamentos tiers 70, 80, 90 e 100","!montaria domar sela_x — selas obtidas nas caçadas"]}])
+
 function indice() {
   const lista = PAGINAS.map((p, i) => `*${i + 1}.* ${p.titulo}`).join('\n')
   return (
