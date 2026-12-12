@@ -69,8 +69,11 @@ export function buscarJogador(id) {
 }
 
 export function todosJogadores() {
-  return Object.values(dados.jogadores)
+  return Object.values(dados.jogadores).filter((j) => !j.oculto) // MDS-DEUS
 }
+export const ehOculto = (id) => !!(dados.jogadores[id] && dados.jogadores[id].oculto)
+export const bancoPronto = () => carregado
+globalThis.__ehOculto = ehOculto
 
 export function criarJogador(jogador) {
   if (dados.jogadores[jogador.id]) return false

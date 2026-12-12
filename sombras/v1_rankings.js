@@ -1,3 +1,4 @@
+import { salvar } from './banco.js'
 // MDS V1 - RANKINGS, PODER E PAINEL DO HERÓI
 import {
   buscarJogador, todosJogadores, estado, semPersonagem, fmt, semAcento, LINHA, poder, atributosPoder,

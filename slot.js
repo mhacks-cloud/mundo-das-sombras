@@ -1,5 +1,5 @@
 import { blitzAtiva } from "./blitz.js"
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync, renameSync, copyFileSync } from 'node:fs'
 import { grupoPermitido } from './grupos.js'
 
 const ARQUIVO = 'moedas.json'
@@ -23,12 +23,24 @@ const SIMBOLOS = [
 export let moedas = {}
 try {
   moedas = JSON.parse(readFileSync(ARQUIVO, 'utf8'))
-} catch {
-  moedas = {}
+} catch (erro) {
+  if (erro && erro.code === 'ENOENT') moedas = {}
+  else {
+    // arquivo corrompido: tenta o backup e guarda a cópia ruim (nunca zera as moedas em silêncio)
+    console.log('[moedas] moedas.json ilegível, tentando o backup...', erro.message)
+    try { renameSync(ARQUIVO, 'moedas.corrompido-' + Date.now() + '.json') } catch {}
+    try { moedas = JSON.parse(readFileSync('moedas.bak.json', 'utf8')); console.log('[moedas] backup restaurado.') } catch { moedas = {} }
+  }
 }
-
+let ultimoBackup = 0
 export function salvar() {
-  writeFileSync(ARQUIVO, JSON.stringify(moedas))
+  try {
+    writeFileSync(ARQUIVO + '.tmp', JSON.stringify(moedas))
+    renameSync(ARQUIVO + '.tmp', ARQUIVO) // troca atômica: nunca fica meio gravado
+    if (Date.now() - ultimoBackup > 10 * 60 * 1000) { copyFileSync(ARQUIVO, 'moedas.bak.json'); ultimoBackup = Date.now() }
+  } catch (erro) {
+    console.log('[moedas] erro ao salvar:', erro.message)
+  }
 }
 
 export function numero(id) {
@@ -63,7 +75,7 @@ export async function jogarSlot(sock, msg, m, texto, jid) {
 
   const partes = texto.split(/\s+/)
   const comando = partes[0]
-  if (!['!slot', '!saldo', '!diario', '!ricos'].includes(comando)) return false
+  if (!['!saldo', '!diario', '!ricos'].includes(comando)) return false
   if (!grupoPermitido(jid)) return false
 
   const quemJid = msg.key.participant || null

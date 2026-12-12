@@ -1,3 +1,4 @@
+import { MONSTROS_DIM } from './v3_dim_dados.js'
 import { MONSTROS_V2 } from './v2_conteudo.js'
 import { multXp } from './xpbonus.js'
 // MUNDO DAS SOMBRAS - CACAR MONSTROS E DESCANSAR
@@ -12,6 +13,7 @@ import { bonusSkill } from './skills.js'
 import { passivaAtaque, passivaDefesa } from './passivas.js'
 import { NOME_JOGO, NIVEL, xpParaProximoNivel } from './config.js'
 import { registrarBestiario, definirCatalogo } from './bestiario.js'
+import { sortearCorrompido, dropCorrompido } from './v3_corrompidos.js'
 
 const LINHA = '━━━━━━━━━━━━━━━━━━'
 const CACA = { intervaloMs: 2 * 60 * 1000, descansoMs: 10 * 60 * 1000, maxRodadas: 25 }
@@ -65,7 +67,7 @@ export const MONSTROS_NOVOS = [
   { nome: 'Titã de Gelo',         emoji: '🧊', minNivel: 26, hp: 1200, atk: 115, def: 65, agi: 12, xp: 1400, ouro: 650 },
 ]
 
-const CATALOGO = [...MONSTROS, ...MONSTROS_NOVOS, ...MONSTROS_EXTRA, ...MONSTROS_ALTO, ...MONSTROS_ALTO2, ...MONSTROS_V2]
+const CATALOGO = [...MONSTROS, ...MONSTROS_NOVOS, ...MONSTROS_EXTRA, ...MONSTROS_ALTO, ...MONSTROS_ALTO2, ...MONSTROS_V2, ...MONSTROS_DIM]
 definirCatalogo(CATALOGO)
 
 const ELITES = [
@@ -157,6 +159,8 @@ function aplicarRecompensa(mon, v) {
 
 function sortearMonstro(nivel, j, eu) {
   const hpAgora = Math.max(1, j.hp)
+  const cor = sortearCorrompido(nivel, j, eu)
+  if (cor) { aplicarRecompensa(cor, suavizar(cor, eu, hpAgora, BAL.razaoElite)); return cor }
   const el = sortearElite(nivel, j, eu)
   if (el) { aplicarRecompensa(el, suavizar(el, eu, hpAgora, BAL.razaoElite)); return el }
   const leg = sortearLendario(nivel)
@@ -198,7 +202,7 @@ function golpe(atacante, defensor) {
 
 function subirNiveis(j) {
   let subiu = 0
-  while (j.xp >= xpParaProximoNivel(j.nivel)) {
+  while (j.nivel < (globalThis.__NIVEL_MAX ?? 200) && j.xp >= xpParaProximoNivel(j.nivel)) {
     j.xp -= xpParaProximoNivel(j.nivel)
     j.nivel += 1
     j.pontos += NIVEL.pontosPorNivel
@@ -254,7 +258,7 @@ export async function cmdCacar({ id, mdsV1Capturar }) {
   }
   if (j.hp < 0) j.hp = 0
 
-  const tag = mon.elite ? ' ☠️ *ELITE!*' : mon.lendario ? ' 👑 *LENDÁRIO!*' : ''
+  const tag = mon.corrompido ? ' ☣️ *CORROMPIDO!*' : mon.elite ? ' ☠️ *ELITE!*' : mon.lendario ? ' 👑 *LENDÁRIO!*' : ''
   let r = `⚔️ *CAÇADA!*\n${LINHA}\n${mon.emoji} *${mon.nome}*${tag}\n` +
     `🔁 ${rodadas} rodada(s) | 💥 Causou ${causado} | 🩸 Sofreu ${sofrido}\n` +
     `${crits ? `🎯 ${crits} crítico(s)  ` : ''}${esquivas ? `💨 ${esquivas} esquiva(s)` : ''}${crits || esquivas ? '\n' : ''}${LINHA}\n`
@@ -277,7 +281,7 @@ export async function cmdCacar({ id, mdsV1Capturar }) {
     j.ouro += mon.ouro + ouroSeq + ouroEstreia
     const antes = j.nivel
     const subiu = subirNiveis(j)
-    dropsTxt = rolarDrops(j, mon.nome) + vitoriaHook(j, mon) + sortearItemClasse(j, mon)
+    dropsTxt = rolarDrops(j, mon.nome) + dropCorrompido(j, mon) + vitoriaHook(j, mon) + sortearItemClasse(j, mon)
     r += `🏆 *VITÓRIA!*\n✨ +${xpGanho} XP | 💰 +${mon.ouro} ouro\n`
     if (ouroSeq > 0) r += `🔥 Sequência de ${j.sequencia} vitórias: +${ouroSeq} ouro (+${Math.round(bonusSeq * 100)}%)\n`
     else if (j.sequencia >= 2) r += `🔥 Sequência: ${j.sequencia} vitórias\n`

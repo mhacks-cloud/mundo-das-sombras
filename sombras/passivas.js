@@ -1,6 +1,7 @@
 // PASSIVAS DE CLASSE
 import { buscarJogador } from './banco.js'
 import { ITENS } from './loja.js'
+import { ultAtaque, ultDefesa } from './v3_classes.js'
 
 const L = '——————————————'
 
@@ -64,6 +65,7 @@ export function passivaAtaque(j, g, mon) {
     if (c === 'necromante') g.dano += Math.round((j.ataque || 0) * 0.25)
     if (c === 'paladino') curar(j.hpMax * 0.03)
     if (c === 'bardo' && g.dano > 0) curar(j.hpMax * 0.03)
+    ultAtaque(j, g, mon)
   } catch (e) {
     console.log('[passivas] erro ataque', e)
   }
@@ -74,11 +76,13 @@ export function passivaAtaque(j, g, mon) {
 export function passivaDefesa(j, g) {
   try {
     const c = j.classe
+    if (j.deus) g.dano = Math.floor((g.dano || 0) * 0.05) // MDS-DEUS
     if (c === 'arqueiro' && !g.esquivou && Math.random() < 0.15) { g.dano = 0; g.esquivou = true }
     if (c === 'estigio') {
       if (!g.esquivou && Math.random() < 0.2) { g.dano = 0; g.esquivou = true }
       else g.dano = Math.round(g.dano * 0.9)
     }
+    ultDefesa(j, g)
   } catch (e) {
     console.log('[passivas] erro defesa', e)
   }

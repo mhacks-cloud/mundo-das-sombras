@@ -60,7 +60,7 @@ function tempo(ms) {
 
 function subirNiveis(j) {
   let s = 0
-  while (j.xp >= xpParaProximoNivel(j.nivel)) {
+  while (j.nivel < (globalThis.__NIVEL_MAX ?? 200) && j.xp >= xpParaProximoNivel(j.nivel)) {
     j.xp -= xpParaProximoNivel(j.nivel)
     j.nivel += 1
     j.pontos += NIVEL.pontosPorNivel
@@ -87,7 +87,7 @@ function darItem(p, chave, qtd) {
 }
 
 function rankingDe(b) {
-  return Object.entries(b.pontos).sort((x, y) => y[1] - x[1])
+  return Object.entries(b.pontos).filter(([p]) => !globalThis.__ehOculto?.(p)).sort((x, y) => y[1] - x[1])
 }
 
 function textoRanking(b, max = 10) {

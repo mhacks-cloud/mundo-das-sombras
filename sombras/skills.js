@@ -3,6 +3,7 @@ import { NOME_JOGO, CLASSES } from './config.js'
 import { bonusPet } from './pets.js'
 import { aplicarPassivaAtributos } from './passivas.js'
 import { bonusArma } from './poder.js'
+import { ultStats, linhaUlt, usarUlt } from './v3_classes.js'
 
 const L = '━━━━━━━━━━━━━━━━━━'
 const DUR = 10 * 60 * 1000
@@ -66,6 +67,8 @@ function _bonusSkillBase(j, eu) {
   const base = { atk: eu.atk + p.atk, def: eu.def + p.def, agi: eu.agi + p.agi }
   const a = bonusArma(j, base) // atributo especial da arma lendária/mítica/divina
   base.atk += a.atk; base.def += a.def; base.agi += a.agi
+  const u = ultStats(j)
+  base.atk += u.atk; base.def += u.def; base.agi += u.agi
   const b = j.buff
   if (b && b.ate > Date.now()) return { atk: base.atk + b.atk, def: base.def + b.def, agi: base.agi + b.agi }
   return base
@@ -103,11 +106,12 @@ export async function cmdSkill({ id, args }) {
     })
     return (
       `✨ *HABILIDADES*\n${L}\n${c.emoji} ${nomeClasse(j)}\n🔵 Mana: ${j.mp}/${j.mpMax}\n${L}\n` +
-      `${linhas.join('\n\n')}\n${L}\nUsar: *!skill 1*\nO efeito dura 10 min (vale em *!cacar* e *!dungeon*).\n` +
+      `${linhas.join('\n\n')}${linhaUlt(j)}\n${L}\nUsar: *!skill 1*\nO efeito dura 10 min (vale em *!cacar* e *!dungeon*).\n` +
       (falta > 0 ? `⏳ Espere ${tempo(falta)} para usar de novo.` : '')
     )
   }
 
+  if (String(args[0]) === '3') return usarUlt(j)
   const s = lista[Number(args[0]) - 1]
   if (!s) return '⚠️ Habilidade inválida. Veja a lista com *!skill*'
   if (j.nivel < s.nivel) return `🔒 Essa habilidade exige o nível *${s.nivel}*.`

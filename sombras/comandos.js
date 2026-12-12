@@ -133,6 +133,36 @@ const PAGINAS = [
     ]
   },
   {
+    chaves: ['chefao', 'chefe', 'worldboss', 'golpear'],
+    titulo: '🌌 CHEFE DE MUNDO',
+    linhas: [
+      '┣ *!chefao*\n│   Status do chefe, ranking de dano e horário do próximo',
+      '┣ *!golpear*\n│   Ataca o chefe (a cada 75s). Nível mínimo 10',
+      '┣ Surge às 12h, 18h e 21h (Brasília) e fica 40 min',
+      '┗ 🎁 Troféus 👑📿💍 para os maiores danos • 🌌 Essência de Mundo para todos'
+    ]
+  },
+  {
+    chaves: ['ranking', 'rank', 'top', 'rankings', 'liga', 'ligas'],
+    titulo: '🏆 RANKING',
+    linhas: [
+      '┣ *!ranking*\n│   Top 10 por poder, com liga e setas ▲▼ de movimento',
+      '┣ *!ranking nivel | riqueza | torre | arena | bestiario | abates*\n│   Outras categorias (adicione o nº da página: *!ranking poder 2*)',
+      '┣ *!ranking classe mago* • *!ranking guilda* • *!ranking semana*',
+      '┗ *!ranking eu*\n    Sua ficha: posição em tudo e quanto falta para ultrapassar'
+    ]
+  },
+  {
+    chaves: ['sazonal', 'temporada', 'presente', 'natal', 'halloween'],
+    titulo: '🎄 EVENTOS SAZONAIS',
+    linhas: [
+      '┣ *!sazonal*\n│   Temporada atual, bônus de XP e suas moedas',
+      '┣ *!presente*\n│   Presente diário (sequência de até 7 dias)',
+      '┣ *!sazonal loja* • *!sazonal comprar N*\n│   Itens exclusivos da temporada',
+      '┗ *!sazonal calendario*\n    Próximas temporadas'
+    ]
+  },
+  {
     chaves: ['admin', 'adm'],
     titulo: '👑 ADMIN',
     linhas: [

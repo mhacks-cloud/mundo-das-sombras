@@ -49,7 +49,7 @@ export async function cmdRpgBonito({ id }) {
     const c = CLASSES[j.classe]
     const need = xpParaProximoNivel(j.nivel)
     meio =
-      `👤 *${j.nome}* | ${c.emoji} ${c.nome}\n` +
+      `👤 *${j.nome}*${globalThis.__renEstrelas && globalThis.__renEstrelas(j) ? ' ' + globalThis.__renEstrelas(j) : ''} | ${c.emoji} ${c.nome}\n` +
       `⭐ Nível ${j.nivel}  ✨ ${j.xp}/${need}\n[${barra(j.xp, need)}]\n` +
       `❤️ ${j.hp}/${j.hpMax}  🔵 ${j.mp}/${j.mpMax}  💰 ${j.ouro}\n` +
       (j.pontos > 0 ? `🎯 *${j.pontos} pontos livres!* Use *!distribuir*\n` : '') +
@@ -90,7 +90,7 @@ export async function cmdStatusBonito({ id }) {
     return `${e} ${r}: *${a}*${dif > 0 ? ` (+${dif} bônus)` : ''}`
   }
   return (
-    `${TOPO}\n📊 *STATUS DE ${j.nome.toUpperCase()}*\n` +
+    `${TOPO}\n📊 *STATUS DE ${j.nome.toUpperCase()}*${globalThis.__renEstrelas && globalThis.__renEstrelas(j) ? ' ' + globalThis.__renEstrelas(j) : ''}\n` +
     `${c.emoji} ${evo.nome} | ⭐ Nível ${j.nivel}\n${L}\n` +
     `✨ XP ${j.xp}/${need}\n[${barra(j.xp, need)}]\n` +
     `📈 Faltam *${need - j.xp}* XP para o nível ${j.nivel + 1}\n${L}\n` +

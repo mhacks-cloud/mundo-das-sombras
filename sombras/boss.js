@@ -93,7 +93,7 @@ function semPersonagem() {
 
 function subirNiveis(j) {
   let s = 0
-  while (j.xp >= xpParaProximoNivel(j.nivel)) {
+  while (j.nivel < (globalThis.__NIVEL_MAX ?? 200) && j.xp >= xpParaProximoNivel(j.nivel)) {
     j.xp -= xpParaProximoNivel(j.nivel)
     j.nivel += 1
     j.pontos += NIVEL.pontosPorNivel
@@ -106,7 +106,7 @@ function subirNiveis(j) {
 }
 
 function topDano(b, meuId) {
-  const todos = Object.entries(b.dano).sort((x, y) => y[1] - x[1])
+  const todos = Object.entries(b.dano).filter(([p]) => !globalThis.__ehOculto?.(p)).sort((x, y) => y[1] - x[1])
   if (!todos.length) return '_Ninguém atacou ainda. Seja o primeiro!_'
   const linha = (pid, d, i) => {
     const p = buscarJogador(pid)

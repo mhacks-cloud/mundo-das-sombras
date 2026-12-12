@@ -1,13 +1,14 @@
 // APRIMORAR +1 a +18 (mexa só nos AJUSTES)
 import { buscarJogador, salvar } from './banco.js'
 import { ITENS } from './loja.js'
+import './v3_corrompidos.js'
 
 // ===== AJUSTES =====
-const MAX = 18
+const MAX = 30
 const PERCENT = 0.05        // cada nível dá 5% do bônus do item equipado (mín. +1)
 const CAI_A_PARTIR_DE = 11  // falhar tentando +11 ou mais derruba 1 nível
 // chance de sucesso (%) de +1 até +18
-const CHANCE = [100, 95, 90, 85, 80, 75, 70, 65, 60, 50, 45, 40, 35, 30, 25, 20, 15, 10]
+const CHANCE = [100, 95, 90, 85, 80, 75, 70, 65, 60, 50, 45, 40, 35, 30, 25, 20, 15, 10, 12, 10, 10, 8, 8, 7, 6, 6, 5, 5, 4, 3]
 
 const L = '---------------'
 const SLOTS = {
@@ -30,7 +31,9 @@ function custo(alvo) {
   else if (alvo <= 12) mats = { gema_safira: alvo - 7, cristal_sombrio: alvo - 9 }
   else if (alvo <= 15) mats = { fragmento_obsidiana: (alvo - 8) * 3, cristal_sombrio: alvo - 10 }
   else if (alvo <= 17) mats = { diamante_negro: alvo - 13 }
-  else mats = { diamante_negro: 4, estrela_caida: 1 }
+  else if (alvo === 18) mats = { diamante_negro: 4, estrela_caida: 1 }
+  else if (alvo <= 24) mats = { essencia_corrompida: alvo - 14, diamante_negro: 4 }
+  else mats = { nucleo_corrompido: alvo - 23, essencia_corrompida: 15, estrela_caida: 1 }
   return { ouro, mats }
 }
 

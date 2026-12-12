@@ -1,3 +1,4 @@
+import { cfg } from './v3_equilibrio.js'
 import { gravarJSON } from './gravar_seguro.js'
 import fs from 'fs'
 import { fileURLToPath } from 'url'
@@ -14,8 +15,6 @@ const ARQ = fileURLToPath(new URL('./estado_afk.json', import.meta.url))
 
 // ===== AJUSTES =====
 const AFK_PADRAO_MIN = 60
-const AFK_MAX_MIN = 480
-const AFK_COOLDOWN_MIN = 10
 
 let E = { sessoes: {}, cd: {}, ultimo: {} }
 try { E = { ...E, ...JSON.parse(fs.readFileSync(ARQ, 'utf8')) } } catch {}
@@ -30,7 +29,8 @@ const tempo = (ms) => {
 const falhou = (t) => typeof t !== 'string' || ['⏳', '⚠', '🩸'].some((p) => t.startsWith(p))
 const snap = (j) => ({ ouro: j.ouro || 0, nivel: j.nivel || 1, inv: { ...(j.inventario || {}) } })
 
-async function rodar(id, s) {
+async function rodar(id, s) { globalThis.__afkRodando = true; try { return await rodar0(id, s) } finally { globalThis.__afkRodando = false } }
+async function rodar0(id, s) {
   const j = buscarJogador(id)
   if (!j) return
   const ctx = { id, args: [] }
@@ -70,14 +70,14 @@ function resumo(id, s, motivo) {
     `⚔️ Vitórias: ${s.vit} | 💀 Mortes: ${s.mortes}\n⛏️ Trabalhos: ${s.trab}\n` +
     `💰 Ouro: ${dOuro >= 0 ? '+' : ''}${dOuro}${nivel}` +
     (mostra.length ? `\n🎁 ${mostra.join(', ')}${mais}` : '') +
-    `\n${L}\n😴 AFK em descanso por ${AFK_COOLDOWN_MIN} min`
+    `\n${L}\n😴 AFK em descanso por ${cfg().afkCdMin} min`
 }
 
 function encerrar(id, motivo) {
   const s = E.sessoes[id]
   const txt = resumo(id, s, motivo)
   delete E.sessoes[id]
-  E.cd[id] = Date.now() + (ehVip(buscarJogador(id) || {}) ? 2 : AFK_COOLDOWN_MIN) * MIN
+  E.cd[id] = Date.now() + (ehVip(buscarJogador(id) || {}) ? cfg().afkVipCdMin : cfg().afkCdMin) * MIN
   E.ultimo[id] = txt
   gravar()
   return txt
@@ -123,9 +123,14 @@ export async function cmdAfk({ id, args }) {
   const cd = (E.cd[id] || 0) - Date.now()
   if (cd > 0) return `😴 O AFK está em descanso. Disponível em *${tempo(cd)}*.`
   let min = a ? Number(a) : AFK_PADRAO_MIN
-  if (!Number.isInteger(min) || min < 10) return `⚠️ Use: *!afk* ou *!afk minutos* (de 10 a ${AFK_MAX_MIN}).`
-  min = Math.min(min, AFK_MAX_MIN)
+  if (!Number.isInteger(min) || min < 10) return `⚠️ Use: *!afk* ou *!afk minutos* (de 10 a ${cfg().afkMaxMin}).`
+  min = Math.min(min, cfg().afkMaxMin)
 
+  const hojeK = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10); E.dia ??= {}
+  const dd = (E.dia[id] ??= { d: hojeK, m: 0 }); if (dd.d !== hojeK) { dd.d = hojeK; dd.m = 0 }
+  const resta = cfg().afkDiaMin - dd.m
+  if (resta < 10) return `😴 Você já usou seu limite de AFK de hoje (${cfg().afkDiaMin} min). Volta amanhã!`
+  min = Math.min(min, resta); dd.m += min
   E.sessoes[id] = { inicio: Date.now(), fim: Date.now() + min * MIN, snap: snap(j), vit: 0, mortes: 0, emp: 0, trab: 0, desc: 0 }
   gravar()
   await rodar(id, E.sessoes[id])

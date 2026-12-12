@@ -39,6 +39,10 @@ export function fcEquipamentos(j) {
 }
 
 export function calcularPoder(j) {
+  try { const f = globalThis.__poderNovo; if (f) { const v = f(j); if (Number.isFinite(v)) return v } } catch {}
+  return calcularPoderAntigo(j)
+}
+function calcularPoderAntigo(j) {
   const base={atk:j.ataque||0,def:j.defesa||0,agi:j.agilidade||0}
   const a=j.classe==='necromante'?aplicarPassivaAtributos(j,base):base
   return Math.round(a.atk*2+a.def*1.5+a.agi+(j.hpMax||0)/5+(j.mpMax||0)/10)+fcEquipamentos(j)

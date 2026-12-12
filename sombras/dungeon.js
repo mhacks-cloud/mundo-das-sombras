@@ -66,7 +66,7 @@ function golpe(atq, def) {
 
 export function subirNiveis(j) {
   let subiu = 0
-  while (j.xp >= xpParaProximoNivel(j.nivel)) {
+  while (j.nivel < (globalThis.__NIVEL_MAX ?? 200) && j.xp >= xpParaProximoNivel(j.nivel)) {
     j.xp -= xpParaProximoNivel(j.nivel)
     j.nivel += 1
     j.pontos += NIVEL.pontosPorNivel

@@ -42,6 +42,7 @@ function darItem(j, k, q) {
 
 const fila = []
 export async function verificarLeilao() {
+  return [] // LEILAO DESATIVADO
   await encerrar()
   return fila.splice(0)
 }
@@ -122,6 +123,7 @@ function npcSpawn() {
 }
 
 export async function cmdLeilao({ id }) {
+  return '🔨 O leilão foi *desativado*. Use o *!mercado* para vender e comprar.' // LEILAO DESATIVADO
   const j = buscarJogador(id)
   if (!j) return semPersonagem
   await encerrar()
@@ -134,6 +136,7 @@ export async function cmdLeilao({ id }) {
 }
 
 export async function cmdLeiloar({ id, args }) {
+  return '🔨 O leilão foi *desativado*. Use o *!mercado* para vender e comprar.' // LEILAO DESATIVADO
   const j = buscarJogador(id)
   if (!j) return semPersonagem
   await encerrar()
@@ -162,6 +165,7 @@ export async function cmdLeiloar({ id, args }) {
 }
 
 export async function cmdLance({ id, args }) {
+  return '🔨 O leilão foi *desativado*. Use o *!mercado* para vender e comprar.' // LEILAO DESATIVADO
   const j = buscarJogador(id)
   if (!j) return semPersonagem
   await encerrar()
@@ -193,6 +197,7 @@ export async function cmdLance({ id, args }) {
 }
 
 export async function cmdCancelarLeilao({ id, args }) {
+  return '🔨 O leilão foi *desativado*. Use o *!mercado* para vender e comprar.' // LEILAO DESATIVADO
   const j = buscarJogador(id)
   if (!j) return semPersonagem
   await encerrar()
@@ -210,6 +215,7 @@ export async function cmdCancelarLeilao({ id, args }) {
 }
 
 export async function cmdComprarLeilao({ id, args }) {
+  return '🔨 O leilão foi *desativado*. Use o *!mercado* para vender e comprar.' // LEILAO DESATIVADO
   const j = buscarJogador(id)
   if (!j) return semPersonagem
   await encerrar()

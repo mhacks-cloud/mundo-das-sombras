@@ -1,3 +1,4 @@
+import { registrarDim, dropArmaDim } from './v3_dim_dados.js'
 import { registrarDropsV2 } from './v2_conteudo.js'
 import { buscarJogador } from './banco.js'
 import { NOME_JOGO } from './config.js'
@@ -81,13 +82,14 @@ export function rolarDrops(j, chave) {
     const it = ITENS[k]
     if (!it) continue
     const ehEquip = it.tipo !== 'consumivel' && it.tipo !== 'material'
-    if (Math.random() >= (ehEquip ? Math.min(1, chance * mult) : chance)) continue
+    if (Math.random() >= Math.min(1, (ehEquip ? Math.min(1, chance * mult) : chance) * (globalThis.__eventoDrop || 1) * (globalThis.__climaDrop || 1))) continue
     const cons = it.tipo === 'consumivel' || it.tipo === 'material'
     if (!cons && ((j.inventario[k] || 0) > 0 || Object.values(j.equip).includes(k))) continue
     j.inventario[k] = (j.inventario[k] || 0) + (cons ? qtd : 1)
     if (!cons) dropouEquip = true
     ganhos.push(`${it.emoji} ${it.nome}${cons && qtd > 1 ? ` x${qtd}` : ''}`)
   }
+  try { const dd = dropArmaDim(j, chave, ITENS); if (dd) { ganhos.push(dd); dropouEquip = true } } catch {}
   if (dropouEquip) j.pityDrop = 0
   else j.pityDrop = Math.min(60, j.pityDrop + 1)
   return ganhos.length ? `🎁 *Drop:* ${ganhos.join(', ')}\n` : ''
@@ -145,3 +147,4 @@ registrarSetsSquad(ITENS)
 registrarDropsCacada(ITENS, TABELA)
 
 registrarDropsV2(ITENS, TABELA)
+registrarDim(ITENS, TABELA)

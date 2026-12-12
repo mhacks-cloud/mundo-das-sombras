@@ -45,7 +45,7 @@ const hojeBR = () => Math.floor((Date.now() - 3 * 3600 * 1000) / 86400000)
 
 function subirNiveis(j) {
   let subiu = 0
-  while (j.xp >= xpParaProximoNivel(j.nivel)) {
+  while (j.nivel < (globalThis.__NIVEL_MAX ?? 200) && j.xp >= xpParaProximoNivel(j.nivel)) {
     j.xp -= xpParaProximoNivel(j.nivel)
     j.nivel += 1
     j.pontos += NIVEL.pontosPorNivel
@@ -445,4 +445,12 @@ export async function cmdArena({ id, args } = {}) {
     `🏟️ *ARENA - ${NOME_JOGO}*\n${LINHA}\n\n${linhas.join('\n\n')}\n\n${LINHA}\n${rodape}\n${LINHA}\n` +
     `*!duelar Nome [aposta]* • *!arena eu*`
   )
+}
+
+// MDS torneio: simula um duelo 1x1 e devolve 'a' ou 'b'
+export function simularDuelo(ja, jb) {
+  const fa = lutador(ja), fb = lutador(jb); simular(fa, fb)
+  const pa = Math.max(0, fa.hp) / fa.hpMax, pb = Math.max(0, fb.hp) / fb.hpMax
+  if (Math.abs(pa - pb) < 1e-9) return Math.random() < 0.5 ? 'a' : 'b'
+  return pa > pb ? 'a' : 'b'
 }

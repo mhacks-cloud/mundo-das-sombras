@@ -84,7 +84,7 @@ export function iniciarAnuncios(enviar) {
 
 function subir(j) {
   let s = 0
-  while (j.xp >= xpParaProximoNivel(j.nivel)) {
+  while (j.nivel < (globalThis.__NIVEL_MAX ?? 200) && j.xp >= xpParaProximoNivel(j.nivel)) {
     j.xp -= xpParaProximoNivel(j.nivel)
     j.nivel += 1
     j.pontos += NIVEL.pontosPorNivel
@@ -104,7 +104,7 @@ function darItem(j, k, q = 1) {
 }
 
 async function premiar(tipo, ev) {
-  const rank = Object.entries(ev.part).sort((a, b) => b[1].dano - a[1].dano)
+  const rank = Object.entries(ev.part).filter(([p]) => !globalThis.__ehOculto?.(p)).sort((a, b) => b[1].dano - a[1].dano)
   const out = []
   for (const [i, [pid, p]] of rank.entries()) {
     const j = buscarJogador(pid)
@@ -184,7 +184,7 @@ async function painel(tipo, id) {
     return (pre ? pre + '\n\n' : '') + vazio
   }
   const min = Math.max(1, Math.ceil((ev.fim - Date.now()) / MIN))
-  const rank = Object.values(ev.part).sort((a, b) => b.dano - a.dano).slice(0, 5)
+  const rank = Object.entries(ev.part).filter(([p]) => !globalThis.__ehOculto?.(p)).map((e) => e[1]).sort((a, b) => b.dano - a.dano).slice(0, 5)
     .map((p, i) => `${i + 1}. ${p.nome} — ${p.dano}`).join('\n') || 'Ninguém lutou ainda.'
   return `${ev.emoji} *${ev.nome.toUpperCase()}*\n${L}\n❤️ ${ev.vida}/${ev.vidaMax}\n[${barra(ev.vida, ev.vidaMax)}]\n` +
     `⏳ Faltam ${min} min\n${L}\n📊 *Ranking de dano*\n${rank}\n${L}\n` +
